@@ -4,31 +4,57 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "./api";
 import type { PageMeta } from "./types";
 
-export function useApi<T>(path: string | null, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [meta, setMeta] = useState<PageMeta | undefined>();
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(path));
+interface ApiState<T> {
+  key: string;
+  data: T | null;
+  meta?: PageMeta;
+  error: string | null;
+}
+
+export function useApi<T>(path: string | null) {
+  const [nonce, setNonce] = useState(0);
+  const key = `${path ?? ""}#${nonce}`;
+  const [state, setState] = useState<ApiState<T>>({ key: "", data: null, error: null });
 
   const reload = useCallback(async () => {
-    if (!path) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await api<T>(path);
-      setData(result.data);
-      setMeta(result.meta);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, ...deps]);
+    setNonce((value) => value + 1);
+  }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    if (!path) return;
+    let cancelled = false;
+    api<T>(path)
+      .then((result) => {
+        if (!cancelled) setState({ key, data: result.data, meta: result.meta, error: null });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setState({ key, data: null, error: errorMessage(err) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, path]);
 
-  return { data, meta, error, loading, reload, setData };
+  const setData = useCallback(
+    (value: T | null | ((current: T | null) => T | null)) => {
+      setState((current) => ({
+        ...current,
+        key,
+        data: typeof value === "function" ? (value as (current: T | null) => T | null)(current.data) : value,
+        error: null,
+      }));
+    },
+    [key],
+  );
+
+  if (!path) return { data: null, meta: undefined, error: null, loading: false, reload, setData };
+  const current = state.key === key;
+  return {
+    data: current ? state.data : null,
+    meta: current ? state.meta : undefined,
+    error: current ? state.error : null,
+    loading: !current,
+    reload,
+    setData,
+  };
 }

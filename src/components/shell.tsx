@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Facebook, Instagram, Linkedin, LogOut, Menu, Scale, ShoppingCart, Sparkles, X, Youtube } from "lucide-react";
+import { LogOut, Menu, Scale, ShoppingCart, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, dashboardPath, useSessionUser } from "@/lib/auth-client";
 import { useShop } from "./providers";
@@ -118,8 +118,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
               A multi-vendor marketplace for UI kits, templates, source code, graphics and e-books from independent creators.
             </p>
             <div className="mt-5 flex gap-2">
-              {[Facebook, Instagram, Linkedin, Youtube].map((Icon, index) => (
-                <a key={index} href="#" aria-label="Social link" className="rounded-full bg-white/10 p-2.5 transition hover:bg-violet"><Icon className="h-4 w-4" /></a>
+              {["Facebook", "Instagram", "LinkedIn", "YouTube"].map((label) => (
+                <a key={label} href="#" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[11px] font-extrabold transition hover:bg-violet">{label.slice(0, 2)}</a>
               ))}
               <a href="#" aria-label="X" className="rounded-full bg-white/10 p-2.5 transition hover:bg-violet"><XLogo /></a>
             </div>

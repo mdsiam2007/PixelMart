@@ -46,6 +46,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Hydrate browser-only cart state after mount to avoid SSR mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCart(read("pixelmart-cart", []));
     setCompareIds(read("pixelmart-compare", []));
     setReady(true);
