@@ -204,7 +204,8 @@ export function ProductForm({
           <Input value={form.tags} onChange={set("tags")} placeholder="wedding, lut, premiere pro" />
         </Field>
       </div>
-      <div className="flex flex-wrap gap-2 sm:col-span-2">
+      {/* Sticky action bar: Save/Cancel stay reachable while the long form scrolls (modal sheet or page). */}
+      <div className="sticky bottom-3 z-10 flex flex-wrap gap-2 rounded-2xl bg-white/95 p-2 shadow-[0_12px_35px_rgba(22,20,43,0.14)] ring-1 ring-ink/10 backdrop-blur sm:col-span-2">
         <PrimaryButton type="submit" disabled={busy}>
           <Save className="h-4 w-4" /> {busy ? "Saving…" : submitLabel}
         </PrimaryButton>

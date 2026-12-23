@@ -182,6 +182,7 @@ export function Modal({
   subtitle,
   onClose,
   children,
+  footer,
   wide = false,
 }: {
   open: boolean;
@@ -189,6 +190,8 @@ export function Modal({
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
+  /** Optional actions pinned below the scrollable body (always reachable). */
+  footer?: ReactNode;
   wide?: boolean;
 }) {
   useEffect(() => {
@@ -197,26 +200,58 @@ export function Modal({
       if (event.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // Lock background scroll while the sheet is open (restore on close).
+    const { body } = document;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
   }, [open, onClose]);
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 backdrop-blur-sm sm:items-center sm:p-6"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-[1.75rem] bg-white p-5 shadow-2xl sm:rounded-[1.75rem] sm:p-7 ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"}`}
+        className={`flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-[1.75rem] ${
+          wide ? "sm:max-w-3xl" : "sm:max-w-xl"
+        }`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-ink">{title}</h2>
-            {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        {/* Header stays pinned — never scrolls away or gets cut off on phones. */}
+        <div className="shrink-0 border-b border-ink/[0.06] bg-white px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-7 sm:pt-6">
+          <span aria-hidden className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-ink/15 sm:hidden" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-xl font-extrabold tracking-tight text-ink">{title}</h2>
+              {subtitle && <p className="mt-1 break-words text-sm text-slate-500">{subtitle}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dialog"
+              className="shrink-0 rounded-full bg-cream p-2 text-slate-600 transition hover:text-ink"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-full bg-cream p-2 text-slate-600 transition hover:text-ink">
-            <X className="h-5 w-5" />
-          </button>
         </div>
-        {children}
+        {/* Only the body scrolls; overscroll stays inside the sheet. */}
+        <div className="modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">{children}</div>
+        {footer && (
+          <div className="shrink-0 border-t border-ink/[0.06] bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-7">{footer}</div>
+        )}
       </div>
     </div>
   );
