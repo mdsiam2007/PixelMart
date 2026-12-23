@@ -25,6 +25,7 @@ import {
 import type { AnyRecord, Category, Creator, Product, Review } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { AiRecommendations } from "@/components/ai-recommendations";
+import { HomeDiscovery, TrendingSearches } from "@/components/home-discovery";
 import { ProductCard, ProductGridSkeleton } from "@/components/product-card";
 import { SearchBar } from "@/components/search-bar";
 import { Badge, EmptyState, SectionHeading, Skeleton, Stars } from "@/components/ui";
@@ -271,6 +272,10 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      <TrendingSearches categories={categoryItems} />
+
+      <HomeDiscovery />
 
       <ProductSection
         eyebrow="Hand-picked"

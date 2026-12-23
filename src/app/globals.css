@@ -154,3 +154,6 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
 .dark .modal-scroll { scrollbar-color: rgba(143, 113, 255, .55) rgba(243, 239, 228, .08); }
 .dark .modal-scroll::-webkit-scrollbar-track { background: rgba(243, 239, 228, .06); }
 .dark .modal-scroll::-webkit-scrollbar-thumb { background: rgba(143, 113, 255, .55); }
+
+.scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }

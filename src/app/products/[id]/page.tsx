@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -29,6 +29,7 @@ import { useSessionUser } from "@/lib/auth-client";
 import { dateText, effectivePrice, money } from "@/lib/format";
 import type { AnyRecord, Order, Product, Review } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
+import { trackRecentlyViewed } from "@/lib/recently-viewed";
 import { useShop } from "@/components/providers";
 import { Badge, EmptyState, Field, Skeleton, Stars, Textarea } from "@/components/ui";
 
@@ -127,7 +128,7 @@ function ProductDetailsSkeleton() {
               <Skeleton className="h-5 w-5 shrink-0 rounded-md" />
             </div>
 
-            <div className="card mt-5 p-6">
+            <div className="card p-6 sm:p-7">
               <div className="flex flex-wrap items-center gap-3">
                 <Skeleton className="h-10 w-32 rounded-xl" />
                 <Skeleton className="h-6 w-20 rounded-full" />
@@ -236,6 +237,25 @@ export default function ProductDetailsPage() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [wishlistBusy, setWishlistBusy] = useState(false);
+  const buyPanelRef = useRef<HTMLDivElement>(null);
+  const [buyPanelVisible, setBuyPanelVisible] = useState(true);
+
+  // Remember this product for the homepage "Recently Viewed" row.
+  useEffect(() => {
+    if (product) trackRecentlyViewed(product);
+  }, [product]);
+
+  // Mobile sticky buy bar appears only while the main buy panel is off-screen.
+  useEffect(() => {
+    const node = buyPanelRef.current;
+    if (!node || !product) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setBuyPanelVisible(entry.isIntersecting),
+      { rootMargin: "-80px 0px 0px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [product]);
 
   const [prevOwnReviewId, setPrevOwnReviewId] = useState<string | undefined>(undefined);
   if (prevOwnReviewId !== ownReview?.id) {
@@ -518,7 +538,7 @@ export default function ProductDetailsPage() {
             <Store className="ml-auto h-5 w-5 shrink-0 text-violet" />
           </Link>
 
-          <div className="card mt-5 p-6">
+          <div ref={buyPanelRef} className="card mt-5 p-6">
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-4xl font-extrabold tracking-tight text-ink">{money(price)}</span>
               {hasDiscount && <span className="text-lg font-semibold text-slate-400 line-through">{money(product.regularPrice)}</span>}
@@ -741,6 +761,36 @@ export default function ProductDetailsPage() {
           )}
         </div>
       </section>
+      {/* Mobile sticky buy bar — stacks above the logged-in bottom nav. */}
+      {!isOwnProduct && (
+        <>
+          <div aria-hidden className="h-20 md:hidden" />
+          <div
+            className={`fixed inset-x-0 z-40 border-t border-ink/[0.08] bg-cream/95 backdrop-blur-xl transition-transform duration-300 md:hidden ${buyPanelVisible ? "translate-y-[120%]" : "translate-y-0"}`}
+            style={{
+              bottom: user && !isPending ? "calc(4.25rem + env(safe-area-inset-bottom))" : "0",
+              paddingBottom: user && !isPending ? "0.75rem" : "calc(0.75rem + env(safe-area-inset-bottom))",
+            }}
+            aria-hidden={buyPanelVisible}
+          >
+            <div className="flex items-center gap-3 px-4 pt-3">
+              <div className="min-w-0 shrink-0">
+                <p className="flex items-baseline gap-1.5">
+                  <span className="text-xl font-extrabold text-ink">{money(price)}</span>
+                  {hasDiscount && <span className="text-xs font-semibold text-slate-400 line-through">{money(product.regularPrice)}</span>}
+                </p>
+                <Stars rating={product.averageRating} count={product.reviewCount} />
+              </div>
+              <button type="button" onClick={addCart} disabled={isPending} tabIndex={buyPanelVisible ? -1 : 0} className="btn-secondary flex-1 !px-3 !py-3 !text-sm">
+                <ShoppingCart className="h-4 w-4 text-violet" /> Add to Cart
+              </button>
+              <button type="button" onClick={buyNow} disabled={isPending} tabIndex={buyPanelVisible ? -1 : 0} className="btn-primary flex-1 !px-3 !py-3 !text-sm">
+                <Zap className="h-4 w-4" /> Buy Now
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </section>
   );
 }
