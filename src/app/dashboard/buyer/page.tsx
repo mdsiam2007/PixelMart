@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Download, MessageSquareText, ShoppingBag, Wallet } from "lucide-react";
+import { ArrowRight, Download, MessageSquareText, ShoppingBag, Store, Wallet } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import {
   DownloadButton, ErrorState, Panel, StatsSkeleton, StatusBadge, Thumb, asArray, idOf, num, text,
@@ -28,6 +28,24 @@ export default function BuyerDashboardPage() {
             <StatCard label="Downloadable products" value={num(data.downloadableProducts)} note="Ready whenever you are" icon={<Download className="h-5 w-5" />} />
             <StatCard label="Reviews written" value={num(data.totalReviews)} note="Helping other buyers decide" icon={<MessageSquareText className="h-5 w-5" />} />
           </div>
+
+          <Link
+            href="/become-seller"
+            className="group flex flex-wrap items-center gap-4 rounded-[1.4rem] bg-ink p-5 text-white shadow-[0_14px_38px_rgba(22,20,43,0.18)] transition hover:-translate-y-0.5 sm:p-6"
+          >
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-coral">
+              <Store className="h-6 w-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-extrabold sm:text-lg">Sell your digital products on PixelMart</span>
+              <span className="mt-0.5 block text-sm leading-6 text-white/70">
+                Apply to become a seller, list UI kits, templates and e-books, and keep 90% of every sale.
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-ink transition group-hover:gap-2.5">
+              Become a Seller <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
 
           <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
             <Panel

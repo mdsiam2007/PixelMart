@@ -22,6 +22,7 @@ const NAV: Record<Role, Array<{ href: string; label: string; icon: ReactNode }>>
     { href: "/dashboard/buyer/purchases", label: "My Purchases", icon: <ShoppingBag className="h-5 w-5" /> },
     { href: "/dashboard/buyer/reviews", label: "My Reviews", icon: <MessageSquareText className="h-5 w-5" /> },
     { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: <Heart className="h-5 w-5" /> },
+    { href: "/become-seller", label: "Become a Seller", icon: <Store className="h-5 w-5" /> },
     { href: "/dashboard/buyer/profile", label: "Profile", icon: <UserRound className="h-5 w-5" /> },
   ],
   seller: [
