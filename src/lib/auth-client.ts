@@ -1,14 +1,39 @@
+import { useEffect, useState } from "react";
 import { createAuthClient } from "better-auth/react";
 import { AUTH_URL } from "./api";
 import type { Role, SessionUser } from "./types";
 
 export const authClient = createAuthClient({ baseURL: AUTH_URL });
 
-export function useSessionUser(): { user: SessionUser | null; isPending: boolean; refetch: () => void } {
+export function useSessionUser(): {
+  user: SessionUser | null;
+  isPending: boolean;
+  sessionTimedOut: boolean;
+  refetch: () => void;
+} {
   const session = authClient.useSession();
+  // Better Auth's session fetch has no timeout: on a hung phone connection
+  // isPending can stay true forever (grey skeleton pill in the drawer,
+  // endless "Checking your session"). After 8s we flag a timeout so the UI
+  // can offer Login / Retry instead of waiting indefinitely. The real
+  // session may still resolve later and will then take over normally.
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    if (!session.isPending) {
+      // Reset for the next pending cycle; derived value below already
+      // hides the flag while not pending.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTimedOut(false);
+      return;
+    }
+    const timer = setTimeout(() => setTimedOut(true), 8_000);
+    return () => clearTimeout(timer);
+  }, [session.isPending]);
+  const sessionTimedOut = session.isPending && timedOut;
   return {
     user: (session.data?.user as SessionUser | undefined) ?? null,
     isPending: session.isPending,
+    sessionTimedOut,
     refetch: () => void session.refetch(),
   };
 }

@@ -16,7 +16,7 @@ export function useApi<T>(
   path: string | null,
   options?: { keepPreviousData?: boolean; requireAuth?: boolean; requireRole?: Role | Role[] },
 ) {
-  const { user, isPending: sessionPending } = useSessionUser();
+  const { user, isPending: sessionPending, sessionTimedOut } = useSessionUser();
   // Auth-gated endpoints must never fire before the session resolves (or for
   // a guest / wrong role): the request would only bounce off the backend as
   // a console 401/403 while the route Guard is still redirecting.
@@ -60,7 +60,7 @@ export function useApi<T>(
     [key],
   );
 
-  if (!effectivePath) return { data: null, meta: undefined, error: null, loading: gated && sessionPending, reload, setData };
+  if (!effectivePath) return { data: null, meta: undefined, error: null, loading: gated && sessionPending && !sessionTimedOut, reload, setData };
   const current = state.key === key;
   // keepPreviousData: while a new path is loading, keep showing the previous
   // result (loading stays true) so realtime filters don't flash a skeleton.
