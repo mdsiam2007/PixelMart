@@ -143,7 +143,7 @@ export default function BuyerReviewsPage() {
             <EmptyState
               title="Nothing to review yet"
               message="Buy a product first, then come back to review it."
-              action={<ArrowLink href="/products">Browse products</ArrowLink>}
+              action={<ArrowLink href="/explore">Browse products</ArrowLink>}
             />
           ) : (
             <form onSubmit={createReview} className="space-y-4" noValidate>

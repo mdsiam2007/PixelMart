@@ -28,7 +28,7 @@ export default function BuyerPurchasesPage() {
         <EmptyState
           title="No purchases yet"
           message="Your orders will show up here as soon as you check out."
-          action={<ArrowLink href="/products">Browse products</ArrowLink>}
+          action={<ArrowLink href="/explore">Browse products</ArrowLink>}
         />
       )}
       {!loading && !error && orders.length > 0 && (

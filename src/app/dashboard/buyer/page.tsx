@@ -39,7 +39,7 @@ export default function BuyerDashboardPage() {
                 <EmptyState
                   title="No purchases yet"
                   message="When you buy a digital product it will appear here with its download."
-                  action={<ArrowLink href="/products">Browse products</ArrowLink>}
+                  action={<ArrowLink href="/explore">Browse products</ArrowLink>}
                 />
               ) : (
                 <ul className="divide-y divide-ink/[0.05]">
