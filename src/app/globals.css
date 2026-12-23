@@ -178,3 +178,25 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
 
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Single-row horizontal chip rail (home categories / trending / popular):
+   swipe sideways instead of wrapping into many rows. Hidden scrollbar,
+   snap, momentum touch scrolling, and a soft fade on the trailing edge
+   so it is obvious more chips sit off-screen. Vertical padding keeps
+   chip shadows from being clipped by the scroll box. */
+.chip-row {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain; scrollbar-width: none; -ms-overflow-style: none;
+  padding-block: 0.35rem;
+}
+/* Edge fade only where the rail actually overflows (phones); on desktop
+   the chips usually fit, so nothing should look faded. */
+@media (max-width: 767px) {
+  .chip-row {
+    mask-image: linear-gradient(to right, black calc(100% - 2.25rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.25rem), transparent);
+  }
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row > * { flex-shrink: 0; scroll-snap-align: start; }

@@ -79,7 +79,7 @@ function ProductSection({
 }) {
   const items = (products ?? []).slice(0, limit);
   return (
-    <section className="container-x py-12 sm:py-14">
+    <section className="container-x py-10 sm:py-14">
       <SectionHeading
         eyebrow={eyebrow}
         title={title}
@@ -136,7 +136,7 @@ function HeroCollage({ products, loading }: { products: Product[] | null; loadin
     >
       <div className="absolute -left-8 -top-8 h-36 w-36 rounded-full bg-coral/20 blur-2xl" />
       <div className="absolute -bottom-10 -right-6 h-44 w-44 rounded-full bg-violet/25 blur-2xl" />
-      <div className="relative grid grid-cols-2 gap-4">
+      <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
         {loading
           ? Array.from({ length: 4 }).map((_, index) => (
               <Skeleton key={index} className={`aspect-[4/3] !rounded-[1.4rem] ${index % 2 === 1 ? "translate-y-6" : ""}`} />
@@ -177,7 +177,7 @@ function HeroCollage({ products, loading }: { products: Product[] | null; loadin
                 </div>
               ))}
       </div>
-      <div className="relative z-10 mx-auto -mt-2 flex w-fit items-center gap-2.5 rounded-full bg-white py-2 pl-3 pr-5 shadow-[0_16px_38px_rgba(22,20,43,0.16)] ring-1 ring-ink/[0.06]">
+      <div className="relative z-10 mx-auto mt-9 flex w-fit max-w-full items-center gap-2.5 rounded-full bg-white py-2 pl-3 pr-5 shadow-[0_16px_38px_rgba(22,20,43,0.16)] ring-1 ring-ink/[0.06]">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-violet/10 text-violet">
           <Download className="h-4 w-4" />
         </span>
@@ -206,8 +206,8 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(720px_380px_at_12%_-5%,rgba(108,76,241,0.14),transparent),radial-gradient(640px_340px_at_95%_0%,rgba(255,107,74,0.13),transparent)]" />
-        <div className="container-x relative grid items-center gap-14 pb-20 pt-14 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+        <div className="container-x relative grid items-center gap-10 pb-12 pt-10 sm:gap-14 sm:pb-16 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="min-w-0">
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-violet shadow-sm ring-1 ring-ink/[0.06]">
               <Sparkles className="h-3.5 w-3.5 text-coral" /> Multi-vendor digital marketplace
             </span>
@@ -220,19 +220,21 @@ export default function HomePage() {
             <div className="mt-8 max-w-xl">
               <SearchBar />
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
+            <div className="mt-5">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Popular</span>
-              {POPULAR_SEARCHES.map((term) => (
-                <Link
-                  key={term}
-                  href={`/explore?search=${encodeURIComponent(term)}`}
-                  className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-ink/75 shadow-sm ring-1 ring-ink/[0.06] transition hover:text-violet hover:ring-violet/40"
-                >
-                  {term}
-                </Link>
-              ))}
+              <div className="chip-row -mx-2.5 gap-2 px-2.5 sm:mx-0 sm:px-0" aria-label="Popular searches">
+                {POPULAR_SEARCHES.map((term) => (
+                  <Link
+                    key={term}
+                    href={`/explore?search=${encodeURIComponent(term)}`}
+                    className="whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-ink/75 shadow-sm ring-1 ring-ink/[0.06] transition hover:text-violet hover:ring-violet/40"
+                  >
+                    {term}
+                  </Link>
+                ))}
+              </div>
             </div>
-            <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm font-bold text-ink/75">
+            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-[13px] sm:mt-9 sm:gap-x-7 sm:text-sm font-bold text-ink/75">
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck className="h-4.5 w-4.5 text-violet" /> Reviewed products
               </span>
@@ -250,23 +252,28 @@ export default function HomePage() {
       </section>
 
       {/* Categories */}
-      <section className="container-x pb-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="mr-1 text-sm font-extrabold text-ink">Browse categories</span>
+      <section className="container-x pb-1" aria-label="Browse categories">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-extrabold text-ink">Browse categories</h2>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 sm:hidden" aria-hidden>
+            Swipe <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+        <div className="chip-row -mx-2.5 mt-1.5 gap-2 px-2.5 sm:mx-0 sm:gap-2.5 sm:px-0">
           {categories.loading ? (
-            Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-10 w-28 !rounded-full" />)
+            Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-9 w-28 !rounded-full sm:h-10" />)
           ) : categoryItems.length > 0 ? (
             categoryItems.map((category) => (
               <Link
                 key={category.id}
                 href={`/explore?category=${encodeURIComponent(category.id)}`}
-                className="rounded-full border border-ink/[0.08] bg-white px-4 py-2 text-sm font-bold text-ink/80 shadow-sm transition hover:-translate-y-0.5 hover:border-violet/40 hover:text-violet"
+                className="whitespace-nowrap rounded-full border border-ink/[0.08] bg-white px-3.5 py-1.5 text-[13px] font-bold text-ink/80 shadow-sm transition hover:-translate-y-0.5 hover:border-violet/40 hover:text-violet sm:px-4 sm:py-2 sm:text-sm"
               >
                 {category.name}
               </Link>
             ))
           ) : (
-            <Link href="/explore" className="rounded-full border border-ink/[0.08] bg-white px-4 py-2 text-sm font-bold text-violet shadow-sm">
+            <Link href="/explore" className="whitespace-nowrap rounded-full border border-ink/[0.08] bg-white px-3.5 py-1.5 text-[13px] font-bold text-violet shadow-sm sm:px-4 sm:py-2 sm:text-sm">
               Explore all products
             </Link>
           )}
@@ -302,12 +309,12 @@ export default function HomePage() {
       </div>
 
       {/* AI */}
-      <section id="ai-recommendations" className="container-x scroll-mt-24 py-12 sm:py-14">
+      <section id="ai-recommendations" className="container-x scroll-mt-24 py-10 sm:py-14">
         <AiRecommendations />
       </section>
 
       {/* Featured creators */}
-      <section className="container-x py-12 sm:py-14">
+      <section className="container-x py-10 sm:py-14">
         <SectionHeading
           eyebrow="Meet the makers"
           title="Featured Creators"
@@ -378,7 +385,7 @@ export default function HomePage() {
       </section>
 
       {/* Why choose */}
-      <section className="container-x py-12 sm:py-14">
+      <section className="container-x py-10 sm:py-14">
         <SectionHeading
           eyebrow="Why PixelMart"
           title="Built for buyers and creators"
@@ -420,7 +427,7 @@ export default function HomePage() {
 
       {/* Reviews */}
       <section className="bg-white/55">
-        <div className="container-x py-12 sm:py-14">
+        <div className="container-x py-10 sm:py-14">
           <SectionHeading
             eyebrow="Buyer reviews"
             title="Loved by people who build"
@@ -507,7 +514,7 @@ export default function HomePage() {
       />
 
       {/* How it works */}
-      <section className="container-x py-12 sm:py-14">
+      <section className="container-x py-10 sm:py-14">
         <SectionHeading eyebrow="How it works" title="From search to download in minutes" />
         <div className="grid gap-6 md:grid-cols-3">
           {[

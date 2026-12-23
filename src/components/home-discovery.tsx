@@ -22,16 +22,16 @@ export function TrendingSearches({ categories }: { categories: Category[] }) {
     return Array.from(new Set([...TRENDING_TERMS, ...names])).slice(0, 10);
   }, [categories]);
   return (
-    <section className="container-x pb-2 pt-4" aria-label="Trending searches">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="mr-1 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink">
-          <Flame className="h-4 w-4 text-coral" /> Trending searches
-        </span>
+    <section className="container-x pb-2 pt-5" aria-label="Trending searches">
+      <h2 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink">
+        <Flame className="h-4 w-4 text-coral" /> Trending searches
+      </h2>
+      <div className="chip-row -mx-2.5 mt-1.5 gap-2 px-2.5 sm:mx-0 sm:gap-2.5 sm:px-0">
         {terms.map((term) => (
           <Link
             key={term}
             href={`/explore?search=${encodeURIComponent(term)}`}
-            className="rounded-full border border-coral/25 bg-coral/[0.07] px-4 py-2 text-sm font-bold text-ink/80 shadow-sm transition hover:-translate-y-0.5 hover:border-coral/50 hover:text-coral"
+            className="whitespace-nowrap rounded-full border border-coral/25 bg-coral/[0.07] px-3.5 py-1.5 text-[13px] font-bold text-ink/80 shadow-sm transition hover:-translate-y-0.5 hover:border-coral/50 hover:text-coral sm:px-4 sm:py-2 sm:text-sm"
           >
             {term}
           </Link>
@@ -113,7 +113,7 @@ export function HomeDiscovery() {
   return (
     <>
       {recent.length > 0 && (
-        <section className="container-x py-10 sm:py-12" aria-label="Recently viewed products">
+        <section className="container-x py-8 sm:py-12" aria-label="Recently viewed products">
           <SectionHeading
             eyebrow="Pick up where you left off"
             title="Recently Viewed"
@@ -130,7 +130,7 @@ export function HomeDiscovery() {
               </button>
             }
           />
-          <div className="scrollbar-none -mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+          <div className="scrollbar-none -mx-2.5 flex snap-x gap-4 overflow-x-auto overscroll-x-contain px-2.5 pb-2 [-webkit-overflow-scrolling:touch] sm:mx-0 sm:gap-5 sm:px-0">
             {recent.map((item) => (
               <div key={item.id} className="w-[260px] shrink-0 snap-start sm:w-[300px]">
                 <ProductCard product={recentToProduct(item)} />
@@ -144,7 +144,7 @@ export function HomeDiscovery() {
       )}
 
       {(aiLoading || (aiProducts && aiProducts.length > 0)) && (
-        <section className="container-x py-10 sm:py-12" aria-label="AI suggestions for you">
+        <section className="container-x py-8 sm:py-12" aria-label="AI suggestions for you">
           <SectionHeading
             eyebrow="AI Suggestion"
             title="For You"
