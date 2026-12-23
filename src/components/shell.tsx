@@ -71,8 +71,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 {link.label}
               </Link>
             ))}
-            <Link href="/#ai-recommendations" className="inline-flex items-center gap-1.5 text-[15px] font-bold text-violet">
-              <Sparkles className="h-4 w-4" /> AI Picks
+            <Link href="/ai-assistant" className={`inline-flex items-center gap-1.5 text-[15px] font-bold text-violet ${pathname === "/ai-assistant" ? "underline decoration-coral decoration-[3px] underline-offset-8" : ""}`}>
+              <Sparkles className="h-4 w-4" /> AI Assistant
             </Link>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -143,8 +143,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
                     {link.label}
                   </Link>
                 ))}
-                <Link href="/#ai-recommendations" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3.5 font-bold text-violet shadow-sm">
-                  <Sparkles className="h-4 w-4" /> AI Picks
+                <Link href="/ai-assistant" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3.5 font-bold text-violet shadow-sm">
+                  <Sparkles className="h-4 w-4" /> AI Assistant
                 </Link>
                 <div className="grid grid-cols-3 gap-1.5 pt-2">
                   <Link href="/wishlist" onClick={() => setOpen(false)} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3.5 text-xs font-extrabold shadow-sm">
@@ -216,6 +216,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
               <li><Link className="hover:text-white" href="/become-seller">Become a Seller</Link></li>
               <li><Link className="hover:text-white" href="/compare">Compare Products</Link></li>
               <li><Link className="hover:text-white" href="/#ai-recommendations">AI Recommendations</Link></li>
+              <li><Link className="hover:text-white" href="/ai-assistant">AI Assistant</Link></li>
             </ul>
           </div>
           <div>
