@@ -12,7 +12,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Zap } from "lucide-react";
+import { ArrowLeft, Moon, Sun, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useSessionUser } from "@/lib/auth-client";
 import { effectivePrice, money } from "@/lib/format";
@@ -21,6 +21,7 @@ import { useApi } from "@/lib/use-api";
 import { ProductLanding } from "@/components/product-landing";
 import { useShop } from "@/components/providers";
 import { EmptyState, Skeleton } from "@/components/ui";
+import { useTheme } from "@/components/theme";
 
 function LandingSkeleton() {
   return (
@@ -47,6 +48,7 @@ export default function ProductLandingPage() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
   const { user, isPending } = useSessionUser();
+  const { dark, toggle: toggleTheme } = useTheme();
   const { addToCart, compareIds, toggleCompare, wishlistIds, toggleWishlist } = useShop();
   const productState = useApi<Product>(id ? `/products/${encodeURIComponent(id)}` : null);
   const product = productState.data;
@@ -141,21 +143,31 @@ export default function ProductLandingPage() {
   return (
     <>
       {/* Minimal landing top bar (no site header/footer on this route) */}
-      <div className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0a14]/92 text-white backdrop-blur-xl">
+      <div className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0a14]/92 text-white backdrop-blur-xl dark:bg-[#070612]/95">
         <div className="container-x flex h-14 items-center gap-3">
           <Link
             href={`/products/${product.id}`}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-[13px] font-extrabold transition hover:border-white/70"
           >
-            <ArrowLeft className="h-4 w-4" /> Product details
+            <ArrowLeft className="h-4 w-4" /> <span className="min-[430px]:hidden">Back</span><span className="hidden min-[430px]:inline">Product details</span>
           </Link>
           <span className="min-w-0 flex-1 truncate text-sm font-bold text-white/70">{product.name}</span>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={dark}
+            title={dark ? "Light mode" : "Dark mode"}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur transition hover:border-white/70 hover:bg-white/20 active:scale-95"
+          >
+            {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+          </button>
           {!isOwnProduct && (
             <button
               type="button"
               onClick={buyNow}
               disabled={isPending}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-extrabold text-ink transition hover:-translate-y-0.5 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ffffff] px-4 py-2 text-[13px] font-extrabold text-[#16142b] transition hover:-translate-y-0.5 disabled:opacity-60"
             >
               <Zap className="h-4 w-4 text-coral" /> Buy — {money(price)}
             </button>

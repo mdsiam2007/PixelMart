@@ -11,8 +11,9 @@
  *
  * Chapters (Aura One board): 01 Reveal (dark spotlight) -> 02 Gallery
  * (dark) -> 03 What's Inside (cream) -> 04 Reviews (cream) -> 05 Final
- * Buy (violet-coral gradient). Chapters keep their own colours in both
- * light and dark mode, like the board's dark -> light transition.
+ * Buy (violet-coral gradient). Light mode is the board look (dark -> cream -> gradient); dark mode
+ * turns the cream chapters into dark ink surfaces and deepens the
+ * gradient. Theme comes from the shared pixelmart-theme preference.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -98,7 +99,7 @@ function StarsRow({ rating, className = "h-4 w-4" }: { rating: number; className
   return (
     <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} className={`${className} ${i < Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-white/30"}`} />
+        <Star key={i} className={`${className} ${i < Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-ink/25 dark:text-white/30"}`} />
       ))}
     </span>
   );
@@ -200,8 +201,8 @@ export function ProductLanding({
         disabled={sessionPending}
         className={
           variant === "dark"
-            ? "inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-ink shadow-[0_18px_40px_rgba(255,255,255,0.18)] transition hover:-translate-y-0.5 disabled:opacity-60"
-            : "inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-ink shadow-[0_18px_40px_rgba(22,20,43,0.35)] transition hover:-translate-y-0.5 disabled:opacity-60"
+            ? "inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3.5 text-sm font-extrabold text-[#16142b] shadow-[0_18px_40px_rgba(255,255,255,0.18)] transition hover:-translate-y-0.5 disabled:opacity-60"
+            : "inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3.5 text-sm font-extrabold text-[#16142b] shadow-[0_18px_40px_rgba(22,20,43,0.35)] transition hover:-translate-y-0.5 disabled:opacity-60"
         }
       >
         <Zap className="h-4 w-4 text-coral" /> Buy Now — {money(price)}
@@ -276,7 +277,7 @@ export function ProductLanding({
                 <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg sm:leading-8">{product.shortDescription}</p>
               )}
               <div className="mt-6 flex flex-wrap items-center gap-2 text-[13px] font-bold">
-                <span className="rounded-full bg-white px-3.5 py-1.5 text-ink">
+                <span className="rounded-full bg-[#ffffff] px-3.5 py-1.5 text-[#16142b]">
                   {money(price)}
                   {hasDiscount && <span className="ml-2 font-semibold text-slate-400 line-through">{money(product.regularPrice)}</span>}
                   {hasDiscount && <span className="ml-2 text-coral">−{discountPercent}%</span>}
@@ -411,7 +412,7 @@ export function ProductLanding({
       </section>
 
       {/* 03 — What's Inside */}
-      <section data-chapter="2" className="bg-[#faf7f1] text-ink">
+      <section data-chapter="2" className="bg-[#faf7f1] text-ink transition-colors duration-500 dark:bg-[#141126]">
         <div className="container-x py-14 sm:py-20">
           <ChapterHead index={2} label="What's Inside" tone="light" />
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
@@ -452,7 +453,7 @@ export function ProductLanding({
       </section>
 
       {/* 04 — Reviews */}
-      <section data-chapter="3" className="bg-[#f3eee3] text-ink">
+      <section data-chapter="3" className="bg-[#f3eee3] text-ink transition-colors duration-500 dark:bg-[#100e1d]">
         <div className="container-x py-14 sm:py-20">
           <ChapterHead index={3} label="Reviews" tone="light" />
           <motion.div {...fadeUp}>
@@ -517,7 +518,7 @@ export function ProductLanding({
 
       {/* 05 — Final Buy */}
       <section data-chapter="4" className="relative overflow-hidden text-white">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2a1a7a] via-violet to-coral" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2a1a7a] via-violet to-coral dark:from-[#150a42] dark:via-[#4526b8] dark:to-[#c74327]" aria-hidden />
         <div className="pointer-events-none absolute right-[-10%] top-[-30%] h-[28rem] w-[28rem] rounded-full bg-white/20 blur-[110px]" aria-hidden />
         <div className="container-x relative py-14 sm:py-20">
           <ChapterHead index={4} label="Final Buy" tone="dark" />
@@ -542,12 +543,12 @@ export function ProductLanding({
                       type="button"
                       onClick={onBuy}
                       disabled={sessionPending}
-                      className="group col-span-2 inline-flex min-h-[60px] items-center justify-between gap-3 rounded-full bg-white py-2 pl-7 pr-2 text-base font-extrabold text-ink shadow-[0_24px_55px_rgba(22,20,43,0.42)] ring-1 ring-white/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_rgba(22,20,43,0.5)] active:translate-y-0 active:scale-[0.99] disabled:opacity-60 sm:min-w-[270px]"
+                      className="group col-span-2 inline-flex min-h-[60px] items-center justify-between gap-3 rounded-full bg-[#ffffff] py-2 pl-7 pr-2 text-base font-extrabold text-[#16142b] shadow-[0_24px_55px_rgba(22,20,43,0.42)] ring-1 ring-white/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_rgba(22,20,43,0.5)] active:translate-y-0 active:scale-[0.99] disabled:opacity-60 sm:min-w-[270px]"
                     >
                       <span className="inline-flex items-center gap-2.5">
                         <Zap className="h-5 w-5 fill-coral text-coral" />
                         Buy Now
-                        <span className="text-ink/45">—</span>
+                        <span className="text-[#16142b]/45">—</span>
                         {money(price)}
                       </span>
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-coral text-white shadow-lg transition duration-300 group-hover:translate-x-0.5">
@@ -567,7 +568,7 @@ export function ProductLanding({
                       onClick={onToggleWishlist}
                       disabled={wishlistBusy}
                       aria-pressed={inWishlist}
-                      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 ${inWishlist ? "border-white bg-white text-ink shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
+                      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 ${inWishlist ? "border-white bg-[#ffffff] text-[#16142b] shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
                     >
                       <Heart className={`h-[18px] w-[18px] ${inWishlist ? "fill-coral text-coral" : ""}`} />
                       {inWishlist ? "Saved" : "Wishlist"}
@@ -576,7 +577,7 @@ export function ProductLanding({
                       type="button"
                       onClick={onToggleCompare}
                       aria-pressed={inCompare}
-                      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] ${inCompare ? "border-white bg-white text-ink shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
+                      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] ${inCompare ? "border-white bg-[#ffffff] text-[#16142b] shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
                     >
                       <Scale className="h-[18px] w-[18px]" />
                       {inCompare ? "Comparing" : "Compare"}
@@ -613,7 +614,7 @@ export function ProductLanding({
                 )}
               </div>
               {rating > 0 && (
-                <span className="absolute -bottom-4 left-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-ink shadow-xl">
+                <span className="absolute -bottom-4 left-5 inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-4 py-2 text-sm font-extrabold text-[#16142b] shadow-xl">
                   <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> {rating.toFixed(1)}
                   <span className="font-semibold text-slate-400">({reviewCount} reviews)</span>
                 </span>
