@@ -4,20 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, LayoutDashboard, LogOut, Menu, Scale, ShoppingCart, Sparkles, UserRound, X } from "lucide-react";
+import { CodeXml, Heart, LayoutDashboard, LogOut, Mail, Menu, Scale, Server, ShoppingCart, Sparkles, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, dashboardPath, useSessionUser } from "@/lib/auth-client";
 import { useShop } from "./providers";
 import { ThemeToggle } from "./theme";
 import { Logo } from "./ui";
-
-export function XLogo({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-label="X">
-      <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.2l7.3-8.3L2.8 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20Z" />
-    </svg>
-  );
-}
 
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -203,10 +195,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
               A multi-vendor marketplace for UI kits, templates, source code, graphics and e-books from independent creators.
             </p>
             <div className="mt-5 flex gap-2">
-              {["Facebook", "Instagram", "LinkedIn", "YouTube"].map((label) => (
-                <a key={label} href="#" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[11px] font-extrabold transition hover:bg-violet">{label.slice(0, 2)}</a>
-              ))}
-              <a href="#" aria-label="X" className="rounded-full bg-white/10 p-2.5 transition hover:bg-violet"><XLogo /></a>
+              <a href="https://github.com/mdsiam2007" target="_blank" rel="noreferrer" aria-label="GitHub profile" title="GitHub profile" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[11px] font-extrabold transition hover:bg-violet">GH</a>
+              <a href="https://github.com/mdsiam2007/PixelMart" target="_blank" rel="noreferrer" aria-label="Client repository on GitHub" title="Client repository" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 transition hover:bg-violet"><CodeXml className="h-4 w-4" /></a>
+              <a href="https://github.com/mdsiam2007/PixelMart_Server" target="_blank" rel="noreferrer" aria-label="Server repository on GitHub" title="Server repository" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 transition hover:bg-violet"><Server className="h-4 w-4" /></a>
+              <Link href="/contact" aria-label="Contact us" title="Contact us" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 transition hover:bg-violet"><Mail className="h-4 w-4" /></Link>
             </div>
           </div>
           <div>

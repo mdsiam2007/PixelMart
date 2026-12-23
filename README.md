@@ -8,7 +8,10 @@ Next.js client for Programming Hero Assignment 10 (web-14).
 
 ## Live URL
 
-- **Live Site**: _To be added after production deployment_
+- **Live Site**: https://pixelmart-psi.vercel.app
+- **Live Server API**: https://pixelmart-server-six.vercel.app
+  (health check: https://pixelmart-server-six.vercel.app/api/health)
+- **Client Repository**: https://github.com/mdsiam2007/PixelMart
 - **Server Repository**: https://github.com/mdsiam2007/PixelMart_Server
 
 ## Key Features
@@ -19,8 +22,9 @@ Next.js client for Programming Hero Assignment 10 (web-14).
 - Public marketplace: animated hero with reusable search, featured (6),
   trending and recently added products, featured creators, why-choose,
   real customer reviews, how-it-works and become-a-seller sections
-- Explore page with URL-synced backend search, category/price/rating/file
-  type filters, four sort orders and pagination working together
+- Explore page with realtime (debounced, no Apply button) URL-synced
+  backend search, category/price/rating/file type filters, four sort
+  orders and pagination working together
 - Product details with preview gallery, seller profile, verified reviews,
   Buy Now / Add to Cart / Wishlist / Compare (max 3) actions
 - Better Auth email/password registration and login plus credential-ready
@@ -34,8 +38,9 @@ Next.js client for Programming Hero Assignment 10 (web-14).
 - Buyer dashboard: overview, purchases with secure downloads and product
   update notifications, reviews, wishlist and profile
 - Seller dashboard: aggregation overview with charts, add/edit/archive
-  products, sales, 10% commission / 90% net earnings, reviews, profile and
-  seller verification requests
+  products with multi-image drag-and-drop preview upload (through the
+  backend ImgBB proxy), sales, 10% commission / 90% net earnings, reviews,
+  profile and seller verification requests
 - Admin dashboard: aggregation overview with revenue/registration/category
   charts, user role/block management, seller application and verification
   decisions, product approval with rejection reasons, order/payment
@@ -46,6 +51,9 @@ Next.js client for Programming Hero Assignment 10 (web-14).
   and a seller "Generate with AI" description generator in the product
   form (`POST /api/ai/product-description`) that writes the short/full
   description and tags from the product name
+- Dark mode with saved/system preference applied before first paint (no
+  flash), right-side mobile drawer and a logged-in mobile bottom
+  navigation (Home, Wishlist, Store, Compare, Profile)
 - Zod validation on every form, Framer Motion entrance/hover animation,
   skeleton, empty and error states throughout; the UI stays usable when
   the API is temporarily unreachable
