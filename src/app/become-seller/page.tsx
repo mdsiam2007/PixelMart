@@ -43,12 +43,15 @@ function BecomeSellerContent() {
     setLoadError(null);
     try {
       const data = await apiData<AnyRecord | null>("/seller/application");
-      setApplication(data ?? null);
-      if (data) {
+      // Server returns { role, sellerApplication: {...}, sellerVerification }
+      // — unwrap the nested application before reading its fields.
+      const app = (data?.sellerApplication ?? data ?? null) as AnyRecord | null;
+      setApplication(app);
+      if (app) {
         setValues({
-          storeName: String(data.storeName ?? ""),
-          storeDescription: String(data.storeDescription ?? ""),
-          details: String(data.details ?? ""),
+          storeName: String(app.storeName ?? ""),
+          storeDescription: String(app.storeDescription ?? ""),
+          details: String(app.details ?? ""),
         });
       }
     } catch (error) {
@@ -95,7 +98,12 @@ function BecomeSellerContent() {
           ...(parsed.data.details ? { details: parsed.data.details } : {}),
         }),
       });
-      setApplication(created && typeof created === "object" ? { status: "pending", ...created } : { status: "pending", ...parsed.data });
+      const createdApp = (created?.sellerApplication ?? created ?? null) as AnyRecord | null;
+      setApplication(
+        createdApp && typeof createdApp === "object"
+          ? { ...parsed.data, ...createdApp, status: String(createdApp.status ?? "pending") }
+          : { status: "pending", ...parsed.data },
+      );
       toast.success("Seller application submitted for admin review");
     } catch (error) {
       toast.error(errorMessage(error));

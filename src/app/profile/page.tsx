@@ -84,11 +84,13 @@ function ProfileContent() {
             if (error instanceof ApiError && error.status === 404) return null;
             throw error;
           });
-          if (!cancelled && application) {
+          // Server nests the application: { sellerApplication: {...} }.
+          const app = (application?.sellerApplication ?? application ?? null) as AnyRecord | null;
+          if (!cancelled && app) {
             setValues((current) => ({
               ...current,
-              storeName: text(application.storeName) || current.storeName,
-              storeDescription: text(application.storeDescription) || current.storeDescription,
+              storeName: text(app.storeName) || current.storeName,
+              storeDescription: text(app.storeDescription) || current.storeDescription,
             }));
           }
         } else {
