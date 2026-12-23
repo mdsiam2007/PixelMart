@@ -14,6 +14,8 @@ import {
   LoaderCircle,
   Lock,
   Pencil,
+  Play,
+  Sparkles,
   Scale,
   ShieldCheck,
   ShoppingCart,
@@ -520,6 +522,24 @@ export default function ProductDetailsPage() {
               <CalendarDays className="h-4 w-4 text-violet" /> Updated {dateText(product.updatedAt || product.createdAt)}
             </span>
           </div>
+
+          <Link
+            href={`/products/${product.id}/landing`}
+            className="group mt-6 flex items-center gap-3.5 rounded-[1.4rem] bg-gradient-to-r from-[#241564] via-violet to-coral p-4 text-white shadow-[0_20px_45px_rgba(108,76,241,0.38)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_55px_rgba(108,76,241,0.45)]"
+          >
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/18 ring-1 ring-white/35 transition group-hover:scale-105">
+              <Play className="ml-0.5 h-5 w-5 fill-white" />
+            </span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5 text-base font-extrabold leading-tight">
+                Experience Cinematic Landing <Sparkles className="h-4 w-4 shrink-0" />
+              </span>
+              <span className="mt-0.5 block text-[13px] font-semibold text-white/80">
+                Scroll-story showcase made for this product
+              </span>
+            </span>
+            <span className="ml-auto shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-ink">View</span>
+          </Link>
 
           <Link
             href={`/sellers/${product.sellerId}`}
