@@ -13,6 +13,26 @@ export function useSessionUser(): { user: SessionUser | null; isPending: boolean
   };
 }
 
+interface SessionAtomValue {
+  data: { user?: SessionUser } | null;
+  refetch: (queryParams?: { query?: { disableCookieCache?: boolean } }) => Promise<void>;
+}
+
+/**
+ * Force a fresh session read from the database, bypassing Better Auth's
+ * 5-minute signed cookie cache, and push the result into the useSession
+ * store so every consumer re-renders. Needed after an admin approves a
+ * seller application (or changes a role/block status): without this the
+ * cached cookie keeps the old role and the user must log out and back in.
+ * Returns the fresh user (or null when signed out / on failure).
+ */
+export async function refreshSession(): Promise<SessionUser | null> {
+  const atom = (authClient.$store.atoms as Record<string, { get: () => SessionAtomValue }>).session;
+  if (!atom) return null;
+  await atom.get().refetch({ query: { disableCookieCache: true } });
+  return atom.get().data?.user ?? null;
+}
+
 export function dashboardPath(role?: Role): string {
   if (role === "admin") return "/dashboard/admin";
   if (role === "seller") return "/dashboard/seller";

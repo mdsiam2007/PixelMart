@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { BadgeCheck, CircleAlert, Clock3, LoaderCircle, Send, ShieldCheck, Store, TrendingUp, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ApiError, apiData, errorMessage } from "@/lib/api";
-import { dashboardPath, useSessionUser } from "@/lib/auth-client";
+import { dashboardPath, refreshSession, useSessionUser } from "@/lib/auth-client";
 import { dateText } from "@/lib/format";
 import type { AnyRecord } from "@/lib/types";
 import { Guard } from "@/components/guard";
@@ -38,9 +38,11 @@ function BecomeSellerContent() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       const data = await apiData<AnyRecord | null>("/seller/application");
       // Server returns { role, sellerApplication: {...}, sellerVerification }
@@ -58,11 +60,12 @@ function BecomeSellerContent() {
       // A buyer who has never applied may simply have no application yet.
       if (error instanceof ApiError && error.status === 404) {
         setApplication(null);
-      } else {
+      } else if (!silent) {
         setLoadError(errorMessage(error));
       }
+      // Silent background polls keep the current UI on transient errors.
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -79,6 +82,29 @@ function BecomeSellerContent() {
   const isSeller = user?.role === "seller";
   const isAdmin = user?.role === "admin";
   const showForm = !isSeller && !isAdmin && (status === null || status === "rejected");
+
+  // While pending, re-check quietly so approval appears without a manual
+  // reload — and refresh the session role the moment it is approved, so
+  // seller access works immediately (no logout/login needed).
+  useEffect(() => {
+    if (status !== "pending") return;
+    const timer = window.setInterval(() => void load(true), 15000);
+    const onFocus = () => void load(true);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [load, status]);
+
+  const refreshedForApproval = useRef(false);
+  useEffect(() => {
+    if (status === "approved" && user && user.role !== "seller" && !refreshedForApproval.current) {
+      refreshedForApproval.current = true;
+      void refreshSession().catch(() => null);
+    }
+    if (status !== "approved") refreshedForApproval.current = false;
+  }, [status, user]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -175,7 +201,7 @@ function BecomeSellerContent() {
                 ) : (
                   "Your seller account is approved. Add products, track sales and grow your store from the seller dashboard."
                 )}
-                {!isSeller && " If the dashboard still shows your buyer view, sign out and back in to refresh your role."}
+                {!isSeller && " Your account role is being updated — the seller dashboard will open right away."}
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <ArrowLink href={dashboardPath("seller")}>Open seller dashboard</ArrowLink>
@@ -208,7 +234,7 @@ function BecomeSellerContent() {
                 <Link href="/explore" className="btn-primary">
                   Keep exploring
                 </Link>
-                <button type="button" onClick={() => void load()} className="btn-secondary">
+                <button type="button" onClick={() => void load(true)} className="btn-secondary">
                   Refresh status
                 </button>
               </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
-import { authClient, dashboardPath, useSessionUser } from "@/lib/auth-client";
+import { authClient, dashboardPath, refreshSession, useSessionUser } from "@/lib/auth-client";
 import type { Role } from "@/lib/types";
 import { ArrowLink, LoadingState } from "./ui";
 
@@ -11,13 +11,35 @@ export function Guard({ role, children }: { role?: Role; children: ReactNode }) 
   const { user, isPending } = useSessionUser();
   const router = useRouter();
   const pathname = usePathname();
+  // The session cookie cache can hold a stale role/status for up to 5
+  // minutes (e.g. right after an admin approves a seller application).
+  // Before declaring Unauthorized/blocked, do ONE fresh DB session check
+  // per route+role+user so newly approved sellers get in without logout.
+  const [freshCheckedKey, setFreshCheckedKey] = useState<string | null>(null);
+  const freshCheckInFlight = useRef<string | null>(null);
+
+  const mismatch = Boolean(user && ((role && user.role !== role) || user.status === "blocked"));
+  const checkKey = user ? `${pathname}|${role ?? ""}|${user.id}|${user.role}|${user.status ?? ""}` : null;
+  const needsFreshCheck = mismatch && checkKey !== null && freshCheckedKey !== checkKey;
 
   useEffect(() => {
     if (!isPending && !user) router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
   }, [isPending, pathname, router, user]);
 
+  useEffect(() => {
+    if (!needsFreshCheck || !checkKey || freshCheckInFlight.current === checkKey) return;
+    freshCheckInFlight.current = checkKey;
+    void refreshSession()
+      .catch(() => null)
+      .finally(() => {
+        freshCheckInFlight.current = null;
+        setFreshCheckedKey(checkKey);
+      });
+  }, [checkKey, needsFreshCheck]);
+
   if (isPending) return <LoadingState label="Checking your session…" />;
   if (!user) return <LoadingState label="Redirecting to login…" />;
+  if (needsFreshCheck) return <LoadingState label="Refreshing your account access…" />;
 
   if (user.status === "blocked") {
     return (
