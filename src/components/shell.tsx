@@ -33,7 +33,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
     };
   }, [open ]);
 
-  if (pathname.startsWith("/dashboard")) return <>{children}</>;
+  // Cinematic product landing is a standalone experience: no site header/footer.
+  if (pathname.startsWith("/dashboard") || /^\/products\/[^/]+\/landing$/.test(pathname)) return <>{children}</>;
 
   const links = [
     { href: "/", label: "Home" },

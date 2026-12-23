@@ -430,7 +430,7 @@ export function ChatbotWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (pathname.startsWith("/dashboard") || pathname === "/ai-assistant") return null;
+  if (pathname.startsWith("/dashboard") || pathname === "/ai-assistant" || /^\/products\/[^/]+\/landing$/.test(pathname)) return null;
 
   const loggedIn = !isPending && Boolean(user);
   // Above the mobile bottom nav (4.25rem + safe area) when it is visible;
