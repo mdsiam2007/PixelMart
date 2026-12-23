@@ -160,7 +160,7 @@ function CouponForm({
 }
 
 export default function AdminCouponsPage() {
-  const { data, error, loading, reload } = useApi<AnyRecord[]>("/admin/coupons");
+  const { data, error, loading, reload } = useApi<AnyRecord[]>("/admin/coupons", { requireRole: "admin" });
   const coupons = asArray<AnyRecord>(data);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AnyRecord | null>(null);

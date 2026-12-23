@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "./api";
-import type { PageMeta } from "./types";
+import type { PageMeta, Role } from "./types";
+import { useSessionUser } from "./auth-client";
 
 interface ApiState<T> {
   key: string;
@@ -11,9 +12,21 @@ interface ApiState<T> {
   error: string | null;
 }
 
-export function useApi<T>(path: string | null, options?: { keepPreviousData?: boolean }) {
+export function useApi<T>(
+  path: string | null,
+  options?: { keepPreviousData?: boolean; requireAuth?: boolean; requireRole?: Role | Role[] },
+) {
+  const { user, isPending: sessionPending } = useSessionUser();
+  // Auth-gated endpoints must never fire before the session resolves (or for
+  // a guest / wrong role): the request would only bounce off the backend as
+  // a console 401/403 while the route Guard is still redirecting.
+  const roles = options?.requireRole ? [options.requireRole].flat() : null;
+  const gated =
+    Boolean(options?.requireAuth || roles) &&
+    (sessionPending || !user || (roles !== null && !(user.role && roles.includes(user.role))));
+  const effectivePath = gated ? null : path;
   const [nonce, setNonce] = useState(0);
-  const key = `${path ?? ""}#${nonce}`;
+  const key = `${effectivePath ?? ""}#${nonce}`;
   const [state, setState] = useState<ApiState<T>>({ key: "", data: null, error: null });
 
   const reload = useCallback(async () => {
@@ -21,9 +34,9 @@ export function useApi<T>(path: string | null, options?: { keepPreviousData?: bo
   }, []);
 
   useEffect(() => {
-    if (!path) return;
+    if (!effectivePath) return;
     let cancelled = false;
-    api<T>(path)
+    api<T>(effectivePath)
       .then((result) => {
         if (!cancelled) setState({ key, data: result.data, meta: result.meta, error: null });
       })
@@ -33,7 +46,7 @@ export function useApi<T>(path: string | null, options?: { keepPreviousData?: bo
     return () => {
       cancelled = true;
     };
-  }, [key, path]);
+  }, [key, effectivePath]);
 
   const setData = useCallback(
     (value: T | null | ((current: T | null) => T | null)) => {
@@ -47,7 +60,7 @@ export function useApi<T>(path: string | null, options?: { keepPreviousData?: bo
     [key],
   );
 
-  if (!path) return { data: null, meta: undefined, error: null, loading: false, reload, setData };
+  if (!effectivePath) return { data: null, meta: undefined, error: null, loading: gated && sessionPending, reload, setData };
   const current = state.key === key;
   // keepPreviousData: while a new path is loading, keep showing the previous
   // result (loading stays true) so realtime filters don't flash a skeleton.

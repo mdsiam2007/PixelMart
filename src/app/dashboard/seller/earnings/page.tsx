@@ -10,7 +10,7 @@ import type { AnyRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 export default function SellerEarningsPage() {
-  const { data, error, loading, reload } = useApi<AnyRecord>("/seller/earnings");
+  const { data, error, loading, reload } = useApi<AnyRecord>("/seller/earnings", { requireRole: "seller" });
   const history = asArray<AnyRecord>(data?.history).map((row) => ({
     label: text(row.month, ""),
     gross: num(row.gross),

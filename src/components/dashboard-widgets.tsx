@@ -501,7 +501,7 @@ export function OrderDetailModal({
   onClose: () => void;
 }) {
   const path = orderId ? (endpoint ? endpoint(orderId) : `/orders/${orderId}`) : null;
-  const { data, error, loading, reload } = useApi<Order>(path);
+  const { data, error, loading, reload } = useApi<Order>(path, { requireAuth: true });
 
   return (
     <Modal open={Boolean(orderId)} title="Order details" subtitle={orderId ? shortId(orderId) : undefined} onClose={onClose} wide>

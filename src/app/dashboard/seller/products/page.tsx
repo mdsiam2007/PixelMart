@@ -28,7 +28,7 @@ export default function SellerProductsPage() {
   const { input, setInput, search } = useDebouncedSearch();
 
   const { data, meta, error, loading, reload } = useApi<Product[]>(
-    `/seller/products${queryString({ status, search, page, limit: 10 })}`,
+    `/seller/products${queryString({ status, search, page, limit: 10 })}`, { requireRole: "seller" }
   );
   const categoriesQuery = useApi<Category[]>("/categories");
   const products = asArray<Product>(data);

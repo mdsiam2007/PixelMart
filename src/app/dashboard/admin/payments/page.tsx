@@ -19,7 +19,7 @@ export default function AdminPaymentsPage() {
   const { input, setInput, search } = useDebouncedSearch();
 
   const { data, meta, error, loading, reload } = useApi<AnyRecord[]>(
-    `/admin/payments${queryString({ search, status, gateway, page, limit: 10 })}`,
+    `/admin/payments${queryString({ search, status, gateway, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const payments = asArray<AnyRecord>(data);
   const [expandedId, setExpandedId] = useState<string | null>(null);

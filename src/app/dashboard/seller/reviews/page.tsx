@@ -14,9 +14,9 @@ export default function SellerReviewsPage() {
   const [page, setPage] = useState(1);
   const [productId, setProductId] = useState("");
   const [rating, setRating] = useState("");
-  const productsQuery = useApi<Product[]>("/seller/products?limit=100");
+  const productsQuery = useApi<Product[]>("/seller/products?limit=100", { requireRole: "seller" });
   const { data, meta, error, loading, reload } = useApi<Review[]>(
-    `/seller/reviews${queryString({ productId, rating, page, limit: 10 })}`,
+    `/seller/reviews${queryString({ productId, rating, page, limit: 10 })}`, { requireRole: "seller" }
   );
   const reviews = asArray<Review>(data);
   const average = reviews.length ? reviews.reduce((sum, review) => sum + num(review.rating), 0) / reviews.length : 0;

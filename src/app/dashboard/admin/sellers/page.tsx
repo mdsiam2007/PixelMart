@@ -72,7 +72,7 @@ function ApplicationsTab() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("pending");
   const { data, meta, error, loading, reload } = useApi<AnyRecord[]>(
-    `/admin/sellers${queryString({ status, page, limit: 10 })}`,
+    `/admin/sellers${queryString({ status, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const sellers = asArray<AnyRecord>(data);
   const [acting, setActing] = useState<string | null>(null);
@@ -179,7 +179,7 @@ function VerificationsTab() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("pending");
   const { data, meta, error, loading, reload } = useApi<AnyRecord[]>(
-    `/admin/sellers/verifications${queryString({ status, page, limit: 10 })}`,
+    `/admin/sellers/verifications${queryString({ status, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const rows = asArray<AnyRecord>(data);
   const [acting, setActing] = useState<string | null>(null);

@@ -99,7 +99,7 @@ function BuyerProfileEditor({ data, onSaved }: { data: AnyRecord; onSaved: (upda
 }
 
 export default function BuyerProfilePage() {
-  const { data, error, loading, reload, setData } = useApi<AnyRecord>("/buyer/profile");
+  const { data, error, loading, reload, setData } = useApi<AnyRecord>("/buyer/profile", { requireRole: "buyer" });
   const { refetch } = useSessionUser();
   return (
     <DashboardShell role="buyer" title="Profile" subtitle="Keep your buyer details up to date.">

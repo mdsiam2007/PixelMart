@@ -10,7 +10,7 @@ import type { AnyRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 export default function AdminDashboardPage() {
-  const { data, error, loading, reload } = useApi<AnyRecord>("/admin/dashboard");
+  const { data, error, loading, reload } = useApi<AnyRecord>("/admin/dashboard", { requireRole: "admin" });
   const monthlySales = asArray<AnyRecord>(data?.monthlySales).map((row) => ({
     label: text(row.month, ""),
     orders: num(row.orders),

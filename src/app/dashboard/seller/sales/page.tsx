@@ -12,7 +12,7 @@ import { useApi } from "@/lib/use-api";
 
 export default function SellerSalesPage() {
   const [page, setPage] = useState(1);
-  const { data, meta, error, loading, reload } = useApi<AnyRecord[]>(`/seller/sales${queryString({ page, limit: 10 })}`);
+  const { data, meta, error, loading, reload } = useApi<AnyRecord[]>(`/seller/sales${queryString({ page, limit: 10 })}`, { requireRole: "seller" });
   const sales = asArray<AnyRecord>(data);
   const pageGross = sales.reduce((sum, sale) => sum + num(sale.grossSale), 0);
   const pageNet = sales.reduce((sum, sale) => sum + num(sale.netEarnings), 0);

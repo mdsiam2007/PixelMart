@@ -19,7 +19,7 @@ export default function AdminReviewsPage() {
   const { input, setInput, search } = useDebouncedSearch();
 
   const { data, meta, error, loading, reload } = useApi<Review[]>(
-    `/admin/reviews${queryString({ search, page, limit: 10 })}`,
+    `/admin/reviews${queryString({ search, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const reviews = asArray<Review>(data);
   const [removing, setRemoving] = useState<Review | null>(null);

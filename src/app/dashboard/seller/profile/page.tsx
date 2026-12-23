@@ -37,7 +37,7 @@ function pick(...values: unknown[]): string {
 
 export default function SellerProfilePage() {
   const { user, refetch } = useSessionUser();
-  const { data, error, loading, reload } = useApi<AnyRecord>("/seller/application");
+  const { data, error, loading, reload } = useApi<AnyRecord>("/seller/application", { requireRole: "seller" });
 
   const application = (data?.sellerApplication ?? data?.application ?? data ?? {}) as AnyRecord;
   const profile = (data?.user ?? data?.profile ?? data ?? {}) as AnyRecord;

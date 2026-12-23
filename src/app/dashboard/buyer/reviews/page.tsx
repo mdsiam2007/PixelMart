@@ -44,8 +44,8 @@ function RatingPicker({ value, onChange }: { value: number; onChange: (value: nu
 
 export default function BuyerReviewsPage() {
   const [page, setPage] = useState(1);
-  const reviewsQuery = useApi<Review[]>(`/reviews/mine${queryString({ page, limit: 10 })}`);
-  const purchasesQuery = useApi<Order[]>("/buyer/purchases?limit=50");
+  const reviewsQuery = useApi<Review[]>(`/reviews/mine${queryString({ page, limit: 10 })}`, { requireRole: "buyer" });
+  const purchasesQuery = useApi<Order[]>("/buyer/purchases?limit=50", { requireRole: "buyer" });
   const reviews = asArray<Review>(reviewsQuery.data);
 
   const purchasedOptions = useMemo(() => {

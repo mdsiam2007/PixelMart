@@ -17,7 +17,7 @@ const PAGE_SIZE = 10;
 export default function BuyerPurchasesPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
-  const { data, meta, error, loading, reload } = useApi<Order[]>(`/buyer/purchases${queryString({ page, limit: PAGE_SIZE })}`);
+  const { data, meta, error, loading, reload } = useApi<Order[]>(`/buyer/purchases${queryString({ page, limit: PAGE_SIZE })}`, { requireRole: "buyer" });
   const orders = asArray<Order>(data);
 
   return (
