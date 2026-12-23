@@ -83,6 +83,7 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
 .dark .text-\[\#c2410c\] { color: #ffb59d; }
 ::selection { background: #6c4cf1; color: white; }
 
+@layer components {
 .btn-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   border-radius: 999px; padding: .72rem 1.35rem; color: white; font-size: .9rem; font-weight: 800;
@@ -117,6 +118,7 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
   transition: transform .18s ease;
 }
 .btn-details:hover .arrow-chip { transform: translateX(2px); }
+}
 
 /* Modal sheet body: momentum scrolling + a visible slim scrollbar so it is
    obvious the content scrolls (phones hide overlay scrollbars by default). */
