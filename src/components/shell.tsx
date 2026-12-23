@@ -198,7 +198,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <footer className="mt-20 bg-ink text-white">
         <div className="container-x grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div>
-            <div className="[&_a]:text-white"><Logo /></div>
+            <Logo tone="light" />
             <p className="mt-4 max-w-sm text-sm leading-6 text-white/65">
               A multi-vendor marketplace for UI kits, templates, source code, graphics and e-books from independent creators.
             </p>

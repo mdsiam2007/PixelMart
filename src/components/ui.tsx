@@ -5,13 +5,28 @@ import { ArrowRight, Inbox, LoaderCircle, Star } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import clsx from "clsx";
 
-export function Logo({ compact = false }: { compact?: boolean }) {
+/**
+ * Pixel-grid logo. `tone="light"` is for always-dark surfaces (the footer):
+ * the top-left pixel switches from ink to lavender so it does not blend
+ * into the dark background, and the wordmark turns white. On regular
+ * surfaces the ink pixel flips to lavender in dark mode via the
+ * .logo-pixel-ink rule in globals.css.
+ */
+export function Logo({ compact = false, tone = "dark" }: { compact?: boolean; tone?: "dark" | "light" }) {
+  const light = tone === "light";
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5 font-extrabold tracking-tight text-ink" aria-label="PixelMart home">
+    <Link
+      href="/"
+      className={clsx(
+        "inline-flex items-center gap-2.5 font-extrabold tracking-tight",
+        light ? "text-white" : "text-ink",
+      )}
+      aria-label="PixelMart home"
+    >
       <span className="grid h-9 w-9 grid-cols-2 gap-[3px]" aria-hidden>
-        <span className="rounded-[4px] bg-ink" />
+        <span className={clsx("rounded-[4px]", light ? "bg-[#b9a8ff]" : "logo-pixel-ink")} />
         <span className="rounded-[4px] bg-coral" />
-        <span className="rounded-[4px] bg-white ring-1 ring-ink/15" />
+        <span className="logo-pixel-white rounded-[4px] ring-1 ring-ink/15" />
         <span className="rounded-[4px] bg-violet" />
       </span>
       {!compact && <span className="text-[22px]">PixelMart</span>}

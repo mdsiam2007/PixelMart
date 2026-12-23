@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Heart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState, TableSkeleton, asArray, idOf } from "@/components/dashboard-widgets";
 import { ProductCard } from "@/components/product-card";
+import { useShop } from "@/components/providers";
 import { ArrowLink, EmptyState } from "@/components/ui";
 import { apiData, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
@@ -14,8 +15,19 @@ import { useApi } from "@/lib/use-api";
     (reachable by every role from the mobile bottom navigation). */
 export function WishlistGrid() {
   const { data, error, loading, reload, setData } = useApi<Product[]>("/wishlist");
+  const { wishlistIds, wishlistLoaded, syncWishlist, removeWishlistId } = useShop();
   const [removing, setRemoving] = useState<string | null>(null);
-  const products = asArray<Product>(data);
+  const fetched = asArray<Product>(data);
+  // Once the shared wishlist state is resolved, derive the grid from it so
+  // removing via a card heart (or anywhere else) drops the card instantly.
+  // Before that, show the fetched list as-is rather than hiding everything.
+  const products = wishlistLoaded ? fetched.filter((product) => wishlistIds.includes(idOf(product))) : fetched;
+
+  // If this grid's fetch lands before the provider's, seed the shared state
+  // from it so hearts and the mobile badge agree with what is on screen.
+  useEffect(() => {
+    if (data && !wishlistLoaded) syncWishlist(asArray<Product>(data).map((product) => idOf(product)));
+  }, [data, wishlistLoaded, syncWishlist]);
 
   async function remove(product: Product) {
     if (!window.confirm(`Remove “${product.name}” from your wishlist?`)) return;
@@ -23,6 +35,7 @@ export function WishlistGrid() {
     try {
       await apiData(`/wishlist/${idOf(product)}`, { method: "DELETE" });
       setData((current) => asArray<Product>(current).filter((item) => idOf(item) !== idOf(product)));
+      removeWishlistId(idOf(product));
       toast.success("Removed from wishlist");
     } catch (err) {
       toast.error(errorMessage(err));

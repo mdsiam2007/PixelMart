@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { Heart, Home, Scale, Store, UserRound } from "lucide-react";
 import clsx from "clsx";
 import { useSessionUser } from "@/lib/auth-client";
-import { apiData } from "@/lib/api";
 import { useShop } from "./providers";
 
 /**
@@ -18,23 +16,7 @@ import { useShop } from "./providers";
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { user, isPending } = useSessionUser();
-  const { compareIds } = useShop();
-  const [wishlistCount, setWishlistCount] = useState(0);
-
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    apiData<unknown[]>("/wishlist")
-      .then((items) => {
-        if (!cancelled && Array.isArray(items)) setWishlistCount(items.length);
-      })
-      .catch(() => {
-        // Badge is decorative; a failed fetch must not break navigation.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user, pathname]);
+  const { compareIds, wishlistIds } = useShop();
 
   if (isPending || !user) return null;
 
@@ -51,7 +33,7 @@ export function MobileBottomNav() {
       href: "/wishlist",
       label: "Wishlist",
       icon: Heart,
-      badge: wishlistCount,
+      badge: wishlistIds.length,
       active: pathname === "/wishlist" || pathname === "/dashboard/buyer/wishlist",
     },
     {
