@@ -18,7 +18,7 @@ export function MobileBottomNav() {
   const { user, isPending } = useSessionUser();
   const { compareIds, wishlistIds } = useShop();
 
-  if (isPending || !user) return null;
+  if (isPending || !user || /^\/products\/[^/]+\/landing$/.test(pathname)) return null;
 
   const profileHref =
     user.role === "seller"

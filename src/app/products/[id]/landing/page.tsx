@@ -140,8 +140,8 @@ export default function ProductLandingPage() {
 
   return (
     <>
-      {/* Minimal landing top bar under the main navbar */}
-      <div className="sticky top-[72px] z-30 border-b border-white/10 bg-[#0b0a14]/92 text-white backdrop-blur-xl">
+      {/* Minimal landing top bar (no site header/footer on this route) */}
+      <div className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0a14]/92 text-white backdrop-blur-xl">
         <div className="container-x flex h-14 items-center gap-3">
           <Link
             href={`/products/${product.id}`}
