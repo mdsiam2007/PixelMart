@@ -12,6 +12,7 @@ import {
   FileArchive,
   Heart,
   LoaderCircle,
+  Lock,
   Pencil,
   Scale,
   ShieldCheck,
@@ -26,7 +27,7 @@ import { z } from "zod";
 import { apiData, errorMessage } from "@/lib/api";
 import { useSessionUser } from "@/lib/auth-client";
 import { dateText, effectivePrice, money } from "@/lib/format";
-import type { AnyRecord, Product, Review } from "@/lib/types";
+import type { AnyRecord, Order, Product, Review } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { useShop } from "@/components/providers";
 import { Badge, EmptyState, Field, Skeleton, Stars, Textarea } from "@/components/ui";
@@ -213,6 +214,22 @@ export default function ProductDetailsPage() {
 
   const reviews = useMemo(() => product?.reviews ?? [], [product]);
   const ownReview = user ? reviews.find((review) => review.buyerId === user.id) : undefined;
+
+  // Reviews are for verified purchasers: check paid purchases for buyers
+  // who have not reviewed yet, so the form can show a locked state upfront.
+  const purchasesState = useApi<Order[]>(
+    user?.role === "buyer" && product && !ownReview ? "/buyer/purchases?limit=50" : null,
+  );
+  const hasPurchased = Boolean(
+    ownReview ||
+      (product &&
+        (purchasesState.data ?? []).some(
+          (order) =>
+            order.paymentStatus === "paid" &&
+            (order.items ?? []).some((item) => String(item.productId) === product.id),
+        )),
+  );
+  const checkingPurchase = Boolean(user?.role === "buyer" && product && !ownReview && purchasesState.loading);
 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -652,41 +669,75 @@ export default function ProductDetailsPage() {
               </Link>
             </>
           ) : user.role !== "buyer" ? (
-            <p className="mt-3 text-sm leading-6 text-slate-500">
-              Only buyer accounts can review products. {isOwnProduct ? "As the seller, you can read buyer feedback here." : ""}
+            <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-slate-500">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <span>
+                Only buyer accounts can review products. {isOwnProduct ? "As the seller, you can read buyer feedback here." : ""}
+              </span>
+            </p>
+          ) : checkingPurchase ? (
+            <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-500">
+              <LoaderCircle className="h-4 w-4 animate-spin" /> Checking your purchase…
             </p>
           ) : (
-            <form onSubmit={submitReview} className="mt-5 space-y-5">
-              <Field label="Your rating">
-                <div className="flex gap-1.5" role="radiogroup" aria-label="Star rating">
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={rating === value}
-                      aria-label={`${value} star${value > 1 ? "s" : ""}`}
-                      onClick={() => setRating(value)}
-                      className="rounded-full p-1 transition hover:scale-110"
-                    >
-                      <Star className={`h-7 w-7 ${value <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
-                    </button>
-                  ))}
+            <>
+              {!hasPurchased && (
+                <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm leading-6 text-amber-800">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-600">
+                    <Lock className="h-4.5 w-4.5" />
+                  </span>
+                  <span>
+                    <strong className="block font-extrabold">Review locked</strong>
+                    You can write a review after purchasing this product.
+                  </span>
                 </div>
-              </Field>
-              <Field label="Your review" error={reviewError ?? undefined} hint="Reviews are available after a verified purchase.">
-                <Textarea
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  placeholder="How did this product help your project? Quality, documentation, value for money…"
-                  maxLength={1000}
-                />
-              </Field>
-              <button type="submit" disabled={reviewBusy} className="btn-primary w-full !py-3">
-                {reviewBusy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                {ownReview ? "Update Review" : "Submit Review"}
-              </button>
-            </form>
+              )}
+              <form onSubmit={submitReview} className={`mt-5 space-y-5 ${!hasPurchased ? "opacity-60" : ""}`} aria-disabled={!hasPurchased || undefined}>
+                <Field label="Your rating">
+                  <div className="flex gap-1.5" role="radiogroup" aria-label="Star rating">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={rating === value}
+                        aria-label={`${value} star${value > 1 ? "s" : ""}`}
+                        disabled={!hasPurchased}
+                        onClick={() => setRating(value)}
+                        className="rounded-full p-1 transition enabled:hover:scale-110 disabled:cursor-not-allowed"
+                      >
+                        <Star className={`h-7 w-7 ${value <= rating && hasPurchased ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+                <Field label="Your review" error={reviewError ?? undefined} hint="Reviews are available after a verified purchase.">
+                  <Textarea
+                    value={comment}
+                    disabled={!hasPurchased}
+                    onChange={(event) => setComment(event.target.value)}
+                    placeholder={hasPurchased ? "How did this product help your project? Quality, documentation, value for money…" : "Purchase this product to unlock the review form."}
+                    maxLength={1000}
+                    className="disabled:cursor-not-allowed"
+                  />
+                </Field>
+                {hasPurchased ? (
+                  <button type="submit" disabled={reviewBusy} className="btn-primary w-full !py-3">
+                    {reviewBusy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                    {ownReview ? "Update Review" : "Submit Review"}
+                  </button>
+                ) : (
+                  <>
+                    <button type="submit" disabled className="btn-primary w-full cursor-not-allowed !py-3 opacity-60">
+                      <Lock className="h-4 w-4" /> Submit Review
+                    </button>
+                    <button type="button" onClick={buyNow} className="btn-secondary w-full !py-3">
+                      <Zap className="h-4 w-4" /> Buy Now to Review
+                    </button>
+                  </>
+                )}
+              </form>
+            </>
           )}
         </div>
       </section>
