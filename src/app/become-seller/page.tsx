@@ -69,7 +69,10 @@ function BecomeSellerContent() {
     void load();
   }, [load]);
 
-  const status = application ? String(application.status ?? "pending").toLowerCase() : null;
+  // The API returns { status: "none" } for buyers who never applied — that is
+  // "no application", not a pending one, so the form must show.
+  const rawStatus = application?.status ? String(application.status).toLowerCase() : null;
+  const status = rawStatus === "none" || rawStatus === "" ? null : rawStatus;
   const isSeller = user?.role === "seller";
   const isAdmin = user?.role === "admin";
   const showForm = !isSeller && !isAdmin && (status === null || status === "rejected");

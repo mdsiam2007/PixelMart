@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { queryString } from "@/lib/api";
 import type { Category, Product } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -48,10 +48,15 @@ function ExploreContent() {
     [searchParams],
   );
 
-  // Local drafts for text/number inputs; applied to the URL on submit.
+  // Local drafts for text/number inputs; applied to the URL automatically
+  // (debounced) so filtering is realtime — no Apply button.
   const draftFromUrl = { search: filters.search, minPrice: filters.minPrice, maxPrice: filters.maxPrice, fileType: filters.fileType };
   const [draft, setDraft] = useState(draftFromUrl);
   const [prevUrlDraft, setPrevUrlDraft] = useState(draftFromUrl);
+  // Values we pushed to the URL ourselves: when the URL catches up, don't
+  // overwrite the draft (that would eat trailing spaces / move the cursor
+  // while typing). External URL changes (back button, category links) sync.
+  const [lastApplied, setLastApplied] = useState<string | null>(null);
   if (
     prevUrlDraft.search !== draftFromUrl.search ||
     prevUrlDraft.minPrice !== draftFromUrl.minPrice ||
@@ -59,7 +64,9 @@ function ExploreContent() {
     prevUrlDraft.fileType !== draftFromUrl.fileType
   ) {
     setPrevUrlDraft(draftFromUrl);
-    setDraft(draftFromUrl);
+    if (JSON.stringify(draftFromUrl) !== lastApplied) {
+      setDraft(draftFromUrl);
+    }
   }
 
   const categories = useApi<Category[]>("/categories");
@@ -74,12 +81,13 @@ function ExploreContent() {
     page: filters.page,
     limit: PAGE_SIZE,
   })}`;
-  const products = useApi<Product[]>(productsPath);
+  const products = useApi<Product[]>(productsPath, { keepPreviousData: true });
 
   const total = products.meta?.total ?? products.data?.length ?? 0;
   const totalPages = Math.max(1, products.meta?.totalPages ?? 1);
   const hasActiveFilters = Boolean(
-    filters.search || filters.category || filters.minPrice || filters.maxPrice || filters.rating || filters.fileType || filters.sort,
+    filters.search || filters.category || filters.minPrice || filters.maxPrice || filters.rating || filters.fileType || filters.sort ||
+    draft.search || draft.minPrice || draft.maxPrice || draft.fileType,
   );
 
   function update(next: Partial<Filters>) {
@@ -97,17 +105,48 @@ function ExploreContent() {
     router.replace(`/explore${qs}`, { scroll: false });
   }
 
-  function applyDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    update({
+  // Realtime: typing in search/price/file-type updates the URL (and results)
+  // after a short debounce. Selects already apply immediately via update().
+  useEffect(() => {
+    const next = {
       search: draft.search.trim(),
       minPrice: draft.minPrice.trim(),
       maxPrice: draft.maxPrice.trim(),
       fileType: draft.fileType.trim(),
-    });
+    };
+    if (
+      next.search === filters.search &&
+      next.minPrice === filters.minPrice &&
+      next.maxPrice === filters.maxPrice &&
+      next.fileType === filters.fileType
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setLastApplied(JSON.stringify(next));
+      update(next);
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // update() reads the latest filters; re-running on filter change also
+    // merges a pending draft with a just-changed select instead of losing it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, filters.search, filters.minPrice, filters.maxPrice, filters.fileType, filters.category, filters.rating, filters.sort]);
+
+  function applyDraft(event: FormEvent<HTMLFormElement>) {
+    // Enter key: apply immediately instead of reloading the page.
+    event.preventDefault();
+    const next = {
+      search: draft.search.trim(),
+      minPrice: draft.minPrice.trim(),
+      maxPrice: draft.maxPrice.trim(),
+      fileType: draft.fileType.trim(),
+    };
+    setLastApplied(JSON.stringify(next));
+    update(next);
   }
 
   function clearFilters() {
+    setLastApplied(JSON.stringify({ search: "", minPrice: "", maxPrice: "", fileType: "" }));
     setDraft({ search: "", minPrice: "", maxPrice: "", fileType: "" });
     router.replace("/explore", { scroll: false });
   }
@@ -222,12 +261,9 @@ function ExploreContent() {
             </Select>
           </Field>
 
-          <button type="submit" className="btn-primary w-full">
-            Apply Filters
-          </button>
           {hasActiveFilters && (
             <button type="button" onClick={clearFilters} className="btn-secondary w-full">
-              Clear Filters
+              <RotateCcw className="h-4 w-4" /> Clear all filters
             </button>
           )}
         </form>
@@ -236,7 +272,7 @@ function ExploreContent() {
         <div>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold text-slate-500" aria-live="polite">
-              {products.loading ? (
+              {products.loading && !products.data ? (
                 "Loading products…"
               ) : (
                 <>
@@ -246,6 +282,9 @@ function ExploreContent() {
                       {" "}
                       for <span className="font-extrabold text-violet">“{filters.search}”</span>
                     </>
+                  )}
+                  {products.loading && (
+                    <LoaderCircle className="ml-2 inline h-4 w-4 animate-spin align-[-2px] text-violet" aria-label="Updating results" />
                   )}
                 </>
               )}
@@ -257,7 +296,7 @@ function ExploreContent() {
             )}
           </div>
 
-          {products.loading ? (
+          {products.loading && !products.data ? (
             <ProductGridSkeleton count={8} />
           ) : products.error ? (
             <EmptyState
@@ -271,7 +310,7 @@ function ExploreContent() {
             />
           ) : (products.data ?? []).length > 0 ? (
             <>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div className={`grid gap-6 transition-opacity duration-200 sm:grid-cols-2 xl:grid-cols-3 ${products.loading ? "pointer-events-none opacity-50" : ""}`} aria-busy={products.loading || undefined}>
                 {(products.data ?? []).map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

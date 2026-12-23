@@ -11,7 +11,7 @@ interface ApiState<T> {
   error: string | null;
 }
 
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, options?: { keepPreviousData?: boolean }) {
   const [nonce, setNonce] = useState(0);
   const key = `${path ?? ""}#${nonce}`;
   const [state, setState] = useState<ApiState<T>>({ key: "", data: null, error: null });
@@ -49,9 +49,13 @@ export function useApi<T>(path: string | null) {
 
   if (!path) return { data: null, meta: undefined, error: null, loading: false, reload, setData };
   const current = state.key === key;
+  // keepPreviousData: while a new path is loading, keep showing the previous
+  // result (loading stays true) so realtime filters don't flash a skeleton.
+  // Stale responses still can't land: the effect cleanup cancels them.
+  const keep = Boolean(options?.keepPreviousData) && !current && state.data !== null && !state.error;
   return {
-    data: current ? state.data : null,
-    meta: current ? state.meta : undefined,
+    data: current || keep ? state.data : null,
+    meta: current || keep ? state.meta : undefined,
     error: current ? state.error : null,
     loading: !current,
     reload,
