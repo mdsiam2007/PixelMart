@@ -81,6 +81,13 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
 
 /* Coral badge text (#c2410c on coral/10) lifted for dark. */
 .dark .text-\[\#c2410c\] { color: #ffb59d; }
+
+/* Logo pixels: the ink pixel would vanish on dark surfaces, so it lifts to
+   lavender in dark mode; the white pixel stays white (the .dark .bg-white
+   card override must not turn it navy). */
+.logo-pixel-ink { background-color: #16142b; }
+.dark .logo-pixel-ink { background-color: #b9a8ff; }
+.logo-pixel-white { background-color: #ffffff; }
 ::selection { background: #6c4cf1; color: white; }
 
 @layer components {
