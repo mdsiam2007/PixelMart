@@ -76,7 +76,7 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
     <AnimatePresence>
       {product && (
         <motion.div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 backdrop-blur-sm sm:items-center sm:p-6"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -90,10 +90,19 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            className="flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:max-w-3xl sm:rounded-[1.75rem]"
+            className="relative flex max-h-full w-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-2xl sm:max-w-3xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {/* Pinned close — always reachable while the body scrolls. */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close quick view"
+              className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-slate-600 shadow-md backdrop-blur transition hover:text-ink"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="modal-scroll min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
               <div className="grid sm:grid-cols-2">
                 <div className="relative">
                   <div className="relative aspect-[16/10] bg-violet/10 sm:aspect-auto sm:h-full sm:min-h-[320px]">
@@ -101,8 +110,9 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
                       src={gallery[Math.min(imageIndex, gallery.length - 1)] || product.thumbnailUrl}
                       alt={product.name}
                       fill
+                      draggable={false}
                       sizes="(max-width: 640px) 100vw, 400px"
-                      className="object-cover"
+                      className="pointer-events-none select-none object-cover"
                     />
                     <span className="absolute left-3 top-3">
                       <Badge tone="violet">{product.categoryName || product.fileType}</Badge>
@@ -123,22 +133,14 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
                           aria-label={`Preview image ${index + 1}`}
                           className={`relative h-10 w-14 overflow-hidden rounded-lg ring-2 transition ${index === imageIndex ? "ring-violet" : "ring-white/70 hover:ring-white"}`}
                         >
-                          <Image src={src} alt="" fill sizes="56px" className="object-cover" />
+                          <Image src={src} alt="" fill draggable={false} sizes="56px" className="pointer-events-none select-none object-cover" />
                         </button>
                       ))}
                     </div>
                   )}
                 </div>
 
-                <div className="relative flex flex-col p-5 sm:p-7">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close quick view"
-                    className="absolute right-4 top-4 rounded-full bg-cream p-2 text-slate-600 transition hover:text-ink"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
+                <div className="relative flex flex-col p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7">
                   <h2 className="pr-10 text-xl font-extrabold leading-7 tracking-tight text-ink">{product.name}</h2>
                   <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
                     <span className="inline-flex items-center gap-1">
