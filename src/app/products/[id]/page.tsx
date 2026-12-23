@@ -29,7 +29,7 @@ import { dateText, effectivePrice, money } from "@/lib/format";
 import type { AnyRecord, Product, Review } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { useShop } from "@/components/providers";
-import { Badge, EmptyState, Field, LoadingState, Stars, Textarea } from "@/components/ui";
+import { Badge, EmptyState, Field, Skeleton, Stars, Textarea } from "@/components/ui";
 
 const reviewSchema = z.object({
   rating: z.number().int().min(1, "Choose a star rating.").max(5),
@@ -55,6 +55,139 @@ function ReviewAvatar({ src, name }: { src?: string | null; name: string }) {
     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-coral text-sm font-extrabold text-white">
       {initials || "P"}
     </span>
+  );
+}
+
+/**
+ * Layout-matched placeholder for the product details page. It mirrors the
+ * real breadcrumb, gallery, info column and reviews grid so the page keeps
+ * its final height while data loads instead of jumping from a small spinner.
+ */
+function ProductDetailsSkeleton() {
+  return (
+    <section className="container-x py-10 sm:py-14" aria-busy="true" aria-label="Loading product">
+      <span className="sr-only" role="status">
+        Loading product…
+      </span>
+      <div aria-hidden>
+        {/* Breadcrumb */}
+        <div className="mb-7 flex items-center gap-2">
+          <Skeleton className="h-4 w-12 rounded-full" />
+          <Skeleton className="h-4 w-16 rounded-full" />
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <Skeleton className="hidden h-4 w-40 rounded-full sm:block" />
+        </div>
+
+        <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* Gallery + about */}
+          <div>
+            <Skeleton className="aspect-[16/10] w-full rounded-[1.6rem]" />
+            <div className="mt-4 flex flex-wrap gap-3">
+              {[0, 1, 2].map((index) => (
+                <Skeleton key={index} className="aspect-[16/10] w-24 rounded-xl sm:w-28" />
+              ))}
+            </div>
+            <div className="card mt-8 p-6 sm:p-7">
+              <Skeleton className="h-6 w-44 rounded-full" />
+              <div className="mt-4 space-y-2.5">
+                <Skeleton className="h-3.5 w-full rounded-full" />
+                <Skeleton className="h-3.5 w-11/12 rounded-full" />
+                <Skeleton className="h-3.5 w-full rounded-full" />
+                <Skeleton className="h-3.5 w-3/5 rounded-full" />
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Skeleton className="h-7 w-20 rounded-full" />
+                <Skeleton className="h-7 w-24 rounded-full" />
+                <Skeleton className="h-7 w-16 rounded-full" />
+              </div>
+            </div>
+          </div>
+
+          {/* Info / actions */}
+          <div>
+            <Skeleton className="h-9 w-11/12 rounded-xl sm:h-11" />
+            <Skeleton className="mt-2.5 h-9 w-2/3 rounded-xl sm:h-11" />
+            <div className="mt-4 space-y-2">
+              <Skeleton className="h-4 w-full rounded-full" />
+              <Skeleton className="h-4 w-4/5 rounded-full" />
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5">
+              <Skeleton className="h-4 w-24 rounded-full" />
+              <Skeleton className="h-4 w-20 rounded-full" />
+              <Skeleton className="h-4 w-32 rounded-full" />
+            </div>
+
+            <div className="card mt-6 flex items-center gap-3.5 p-4">
+              <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-40 max-w-full rounded-full" />
+                <Skeleton className="h-3.5 w-56 max-w-full rounded-full" />
+              </div>
+              <Skeleton className="h-5 w-5 shrink-0 rounded-md" />
+            </div>
+
+            <div className="card mt-5 p-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <Skeleton className="h-10 w-32 rounded-xl" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-6 w-16 rounded-full" />
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-ink/[0.06] pt-5">
+                {[0, 1, 2, 3].map((index) => (
+                  <div key={index} className="space-y-2">
+                    <Skeleton className="h-3.5 w-20 rounded-full" />
+                    <Skeleton className="h-4 w-24 max-w-full rounded-full" />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <Skeleton className="h-[52px] w-full rounded-full" />
+                <Skeleton className="h-[52px] w-full rounded-full" />
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Skeleton className="h-11 w-full rounded-full" />
+                <Skeleton className="h-11 w-full rounded-full" />
+              </div>
+              <div className="mt-5 space-y-2">
+                <Skeleton className="h-3 w-full rounded-full" />
+                <Skeleton className="h-3 w-3/4 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Reviews */}
+        <div className="mt-16 grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <Skeleton className="h-8 w-64 max-w-full rounded-xl" />
+            <div className="mt-6 space-y-4">
+              {[0, 1].map((index) => (
+                <div key={index} className="card p-5">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-36 rounded-full" />
+                      <Skeleton className="h-3 w-24 rounded-full" />
+                    </div>
+                    <Skeleton className="ml-auto h-4 w-16 rounded-full" />
+                  </div>
+                  <div className="mt-4 space-y-2">
+                    <Skeleton className="h-3.5 w-full rounded-full" />
+                    <Skeleton className="h-3.5 w-5/6 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="card p-6 sm:p-7">
+            <Skeleton className="h-6 w-40 rounded-full" />
+            <Skeleton className="mt-5 h-7 w-44 rounded-full" />
+            <Skeleton className="mt-5 h-28 w-full rounded-2xl" />
+            <Skeleton className="mt-5 h-12 w-full rounded-full" />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -97,11 +230,7 @@ export default function ProductDetailsPage() {
   }
 
   if (productState.loading) {
-    return (
-      <section className="container-x py-16">
-        <LoadingState label="Loading product…" />
-      </section>
-    );
+    return <ProductDetailsSkeleton />;
   }
 
   if (!product) {
