@@ -10,6 +10,22 @@
   --color-violet: #6c4cf1;
   --color-coral: #ff6b4a;
   --font-sans: var(--font-jakarta), ui-sans-system, system-ui, sans-serif;
+
+  /* Fluid type scale: large text auto-matches screen width on phones
+     (350px smaller, 430px a bit larger) and caps at the original size,
+     so desktop is unchanged. Body/input sizes are untouched. */
+  --text-xl: clamp(1.094rem, 0.813rem + 1.3vw, 1.25rem);
+  --text-xl--line-height: 1.4;
+  --text-2xl: clamp(1.25rem, 0.813rem + 2vw, 1.5rem);
+  --text-2xl--line-height: 1.33;
+  --text-3xl: clamp(1.5rem, 0.75rem + 3.6vw, 1.875rem);
+  --text-3xl--line-height: 1.2;
+  --text-4xl: clamp(1.688rem, 0.875rem + 3.8vw, 2.25rem);
+  --text-4xl--line-height: 1.15;
+  --text-5xl: clamp(2rem, 1rem + 4.6vw, 3rem);
+  --text-5xl--line-height: 1.1;
+  --text-6xl: clamp(2.375rem, 1.25rem + 5.2vw, 3.75rem);
+  --text-6xl--line-height: 1.05;
 }
 
 html { scroll-behavior: smooth; color-scheme: light; }
@@ -134,6 +150,11 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
 .modal-scroll::-webkit-scrollbar-track { background: rgba(22,20,43,.05); border-radius: 999px; }
 .modal-scroll::-webkit-scrollbar-thumb { background: rgba(108,76,241,.45); border-radius: 999px; }
 .modal-scroll::-webkit-scrollbar-thumb:hover { background: rgba(108,76,241,.7); }
+
+/* Form fields stay 16px on phones so iOS Safari does not auto-zoom. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px; }
+}
 
 .card { border: 1px solid rgba(22,20,43,.06); background: white; border-radius: 1.5rem; box-shadow: 0 12px 35px rgba(22,20,43,.06); }
 .container-x { width: min(1240px, calc(100% - 2rem)); margin-inline: auto; }

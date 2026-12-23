@@ -211,7 +211,7 @@ export default function HomePage() {
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-violet shadow-sm ring-1 ring-ink/[0.06]">
               <Sparkles className="h-3.5 w-3.5 text-coral" /> Multi-vendor digital marketplace
             </span>
-            <h1 className="mt-6 text-[42px] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-6xl">
+            <h1 className="mt-6 text-[clamp(2.125rem,9.5vw,2.625rem)] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-6xl">
               Digital products for <span className="text-violet">people</span> who <span className="relative inline-block text-coral">build.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
