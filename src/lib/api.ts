@@ -18,11 +18,20 @@ interface ApiEnvelope<T> {
   message?: string;
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: PageMeta }> {
-  let response: Response;
+const REQUEST_TIMEOUT_MS = 10_000;
+
+async function fetchOnce(path: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error("timeout")), REQUEST_TIMEOUT_MS);
+  const onCallerAbort = () => controller.abort(init.signal?.reason);
+  if (init.signal) {
+    if (init.signal.aborted) controller.abort(init.signal.reason);
+    else init.signal.addEventListener("abort", onCallerAbort, { once: true });
+  }
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    return await fetch(`${API_URL}${path}`, {
       ...init,
+      signal: controller.signal,
       credentials: "include",
       headers: {
         ...(init.body ? { "Content-Type": "application/json" } : {}),
@@ -30,9 +39,34 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<{ da
       },
       cache: "no-store",
     });
-  } catch {
-    throw new ApiError("PixelMart server is unreachable right now. Please try again shortly.", 0);
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", onCallerAbort);
   }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: PageMeta }> {
+  const method = (init.method || "GET").toUpperCase();
+  let response: Response | null = null;
+  // A hung connection must never leave a skeleton spinning forever:
+  // every request times out, and idempotent GETs retry once automatically.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await fetchOnce(path, init);
+      break;
+    } catch {
+      if (init.signal?.aborted) throw new ApiError("Request cancelled.", 0);
+      if (method === "GET" && attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        continue;
+      }
+      throw new ApiError(
+        "PixelMart server is taking too long to respond. Check your connection and try again.",
+        0,
+      );
+    }
+  }
+  if (!response) throw new ApiError("PixelMart server is unreachable right now. Please try again shortly.", 0);
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
   if (!response.ok || !payload?.success) {

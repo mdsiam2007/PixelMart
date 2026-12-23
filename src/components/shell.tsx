@@ -14,7 +14,7 @@ import { Logo } from "./ui";
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isPending } = useSessionUser();
+  const { user, isPending, sessionTimedOut } = useSessionUser();
   const { cartCount, compareIds } = useShop();
   const [open, setOpen] = useState(false);
 
@@ -84,7 +84,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                   <LogOut className="h-4 w-4" /> Logout
                 </button>
               </>
-            ) : !isPending ? (
+            ) : !isPending || sessionTimedOut ? (
               <>
                 <Link href="/login" className="hidden text-sm font-extrabold md:block">Login</Link>
                 <Link href="/register" className="btn-primary hidden !px-5 !py-2.5 md:inline-flex">Register</Link>
@@ -171,7 +171,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                       <LogOut className="h-5 w-5" /> Logout
                     </button>
                   </>
-                ) : !isPending ? (
+                ) : !isPending || sessionTimedOut ? (
                   <>
                     <Link href="/login" onClick={() => setOpen(false)} className="btn-secondary w-full">Login</Link>
                     <Link href="/register" onClick={() => setOpen(false)} className="btn-primary w-full">Register</Link>

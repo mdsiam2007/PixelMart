@@ -8,7 +8,7 @@ import type { Role } from "@/lib/types";
 import { ArrowLink, LoadingState } from "./ui";
 
 export function Guard({ role, children }: { role?: Role; children: ReactNode }) {
-  const { user, isPending } = useSessionUser();
+  const { user, isPending, sessionTimedOut, refetch } = useSessionUser();
   const router = useRouter();
   const pathname = usePathname();
   // The session cookie cache can hold a stale role/status for up to 5
@@ -37,6 +37,18 @@ export function Guard({ role, children }: { role?: Role; children: ReactNode }) 
       });
   }, [checkKey, needsFreshCheck]);
 
+  if (isPending && sessionTimedOut) {
+    return (
+      <div className="container-x py-20">
+        <div className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center shadow-xl">
+          <ShieldAlert className="mx-auto h-12 w-12 text-coral" />
+          <h1 className="mt-4 text-2xl font-extrabold">Connection is taking too long</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-500">We could not confirm your session yet. Check your connection, then try again — you have not been signed out.</p>
+          <button className="btn-primary mt-6" onClick={() => { refetch(); window.location.reload(); }}>Try Again</button>
+        </div>
+      </div>
+    );
+  }
   if (isPending) return <LoadingState label="Checking your session…" />;
   if (!user) return <LoadingState label="Redirecting to login…" />;
   if (needsFreshCheck) return <LoadingState label="Refreshing your account access…" />;

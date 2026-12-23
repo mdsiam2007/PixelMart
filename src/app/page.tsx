@@ -67,6 +67,7 @@ function ProductSection({
   error,
   emptyTitle,
   limit = 4,
+  onRetry,
 }: {
   eyebrow: string;
   title: string;
@@ -76,6 +77,7 @@ function ProductSection({
   error: string | null;
   emptyTitle: string;
   limit?: number;
+  onRetry?: () => void;
 }) {
   const items = (products ?? []).slice(0, limit);
   return (
@@ -107,9 +109,15 @@ function ProductSection({
               : "Nothing here yet. Creators are publishing new digital products — explore the marketplace to see what is available."
           }
           action={
-            <Link href="/explore" className="btn-primary">
-              Explore Products
-            </Link>
+            error && onRetry ? (
+              <button type="button" onClick={onRetry} className="btn-primary">
+                Try Again
+              </button>
+            ) : (
+              <Link href="/explore" className="btn-primary">
+                Explore Products
+              </Link>
+            )
           }
         />
       )}
@@ -291,6 +299,7 @@ export default function HomePage() {
         products={featured.data}
         loading={featured.loading}
         error={featured.error}
+        onRetry={() => void featured.reload()}
         emptyTitle="Featured products are on their way"
         limit={6}
       />
@@ -303,6 +312,7 @@ export default function HomePage() {
           products={trending.data}
           loading={trending.loading}
           error={trending.error}
+        onRetry={() => void trending.reload()}
           emptyTitle="No trending products yet"
           limit={4}
         />
@@ -376,9 +386,15 @@ export default function HomePage() {
                 : "Featured creators will appear here as sellers publish their first approved products."
             }
             action={
-              <Link href="/become-seller" className="btn-primary">
-                Become a Seller
-              </Link>
+              creators.error ? (
+                <button type="button" onClick={() => void creators.reload()} className="btn-primary">
+                  Try Again
+                </button>
+              ) : (
+                <Link href="/become-seller" className="btn-primary">
+                  Become a Seller
+                </Link>
+              )
             }
           />
         )}
@@ -493,9 +509,15 @@ export default function HomePage() {
                   : "Once buyers start reviewing their purchases, their feedback will be featured here."
               }
               action={
-                <Link href="/explore" className="btn-primary">
-                  Explore Products
-                </Link>
+                reviews.error ? (
+                  <button type="button" onClick={() => void reviews.reload()} className="btn-primary">
+                    Try Again
+                  </button>
+                ) : (
+                  <Link href="/explore" className="btn-primary">
+                    Explore Products
+                  </Link>
+                )
               }
             />
           )}
@@ -509,6 +531,7 @@ export default function HomePage() {
         products={recent.data}
         loading={recent.loading}
         error={recent.error}
+        onRetry={() => void recent.reload()}
         emptyTitle="No new products yet"
         limit={4}
       />
