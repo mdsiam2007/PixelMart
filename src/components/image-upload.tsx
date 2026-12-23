@@ -85,13 +85,20 @@ async function prepareImage(file: File): Promise<Blob> {
   throw new Error("That image is too large even after compression. Please choose a smaller image.");
 }
 
-async function uploadImage(file: File): Promise<UploadedImage> {
-  if (!ACCEPTED_TYPES.includes(file.type)) {
-    throw new Error("Please choose a PNG, JPG, WebP or GIF image.");
-  }
-  if (file.size > MAX_ORIGINAL_BYTES) {
-    throw new Error("That image is larger than 15 MB. Please choose a smaller image.");
-  }
+/** Returns an error message when the picked file cannot be uploaded. */
+export function validateImageFile(file: File): string | null {
+  if (!ACCEPTED_TYPES.includes(file.type)) return "Please choose a PNG, JPG, WebP or GIF image.";
+  if (file.size > MAX_ORIGINAL_BYTES) return "That image is larger than 15 MB. Please choose a smaller image.";
+  return null;
+}
+
+/**
+ * Uploads through the PixelMart server proxy (login required; the ImgBB
+ * key never reaches the client) and resolves with the hosted image.
+ */
+export async function uploadImageFile(file: File): Promise<UploadedImage> {
+  const invalid = validateImageFile(file);
+  if (invalid) throw new Error(invalid);
   const prepared = await prepareImage(file);
   const image = await blobToBase64(prepared);
   const name = file.name.replace(/\.[^.]+$/, "").slice(0, 80) || undefined;
@@ -127,7 +134,7 @@ export function ImageUploadButton({
     setLocalPreview(URL.createObjectURL(file));
     setUploading(true);
     try {
-      const uploaded = await uploadImage(file);
+      const uploaded = await uploadImageFile(file);
       onUploaded(uploaded.url);
       toast.success("Image uploaded");
     } catch (error) {
@@ -185,7 +192,7 @@ export function ImageUploadField({
   error,
   hint,
   placeholder = "https://…",
-  previewClassName = "h-12 w-16",
+  previewClassName = "h-12 w-16 rounded-xl",
 }: {
   label: string;
   value: string;
@@ -227,7 +234,7 @@ export function ImageUploadField({
             src={value.trim()}
             alt={`${label} preview`}
             onError={() => setPreviewBroken(true)}
-            className={`${previewClassName} shrink-0 rounded-xl object-cover ring-1 ring-ink/10`}
+            className={`${previewClassName} shrink-0 object-cover ring-1 ring-ink/10`}
           />
         )}
       </span>

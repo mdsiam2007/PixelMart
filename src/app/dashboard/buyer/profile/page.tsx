@@ -7,6 +7,7 @@ import { z } from "zod";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Avatar, ErrorState, Panel, StatusBadge, TableSkeleton, text, zodErrors } from "@/components/dashboard-widgets";
 import { Badge, Field, Input, PrimaryButton, Textarea } from "@/components/ui";
+import { ImageUploadField } from "@/components/image-upload";
 import { apiData, errorMessage } from "@/lib/api";
 import { useSessionUser } from "@/lib/auth-client";
 import type { AnyRecord } from "@/lib/types";
@@ -70,9 +71,14 @@ function BuyerProfileEditor({ data, onSaved }: { data: AnyRecord; onSaved: (upda
               <Field label="Email">
                 <Input value={text(data.email, "")} disabled readOnly />
               </Field>
-              <Field label="Profile image URL" error={errors.profileImage} hint="Paste a public https image link.">
-                <Input value={form.profileImage} onChange={(event) => setForm({ ...form, profileImage: event.target.value })} placeholder="https://…" inputMode="url" />
-              </Field>
+              <ImageUploadField
+                label="Profile photo"
+                value={form.profileImage}
+                onChange={(url) => setForm({ ...form, profileImage: url })}
+                error={errors.profileImage}
+                hint="Upload an image or paste a public https image link."
+                previewClassName="h-12 w-12 rounded-full"
+              />
               <Field label="Phone" error={errors.phone}>
                 <Input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="+880…" inputMode="tel" />
               </Field>

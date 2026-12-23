@@ -1,13 +1,15 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, LoaderCircle } from "lucide-react";
+import { ArrowRight, Check, ImagePlus, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { authClient, dashboardPath, safeRedirect, useSessionUser } from "@/lib/auth-client";
 import { Field, Input, LoadingState } from "@/components/ui";
+import { uploadImageFile, validateImageFile } from "@/components/image-upload";
+import { apiData } from "@/lib/api";
 import { AuthDivider, AuthShell, GoogleButton, PasswordInput, authErrorMessage, resolvePostAuthRedirect, zodFieldErrors } from "@/components/auth-card";
 
 const registerSchema = z
@@ -39,6 +41,34 @@ function RegisterForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // A picked photo file is uploaded only after the account exists, because
+  // the upload endpoint requires a logged-in session (key stays backend-only).
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
+
+  function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    const invalid = validateImageFile(file);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+    setValues((current) => ({ ...current, profileImage: "" }));
+    setErrors((current) => ({ ...current, profileImage: "" }));
+  }
+
+  function clearPhoto() {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  }
 
   const loginHref = redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : "/login";
   const set = (key: keyof typeof values) => (value: string) => setValues((current) => ({ ...current, [key]: value }));
@@ -73,6 +103,18 @@ function RegisterForm() {
         return;
       }
       toast.success("Account created — welcome to PixelMart!");
+      if (photoFile) {
+        // Best effort: a failed photo upload must never undo registration.
+        try {
+          const uploaded = await uploadImageFile(photoFile);
+          await apiData("/buyer/profile", {
+            method: "PATCH",
+            body: JSON.stringify({ profileImage: uploaded.url }),
+          });
+        } catch {
+          toast.error("Your account is ready, but the photo could not be uploaded. You can add it from your profile.");
+        }
+      }
       const destination = await resolvePostAuthRedirect(redirectParam);
       refetch();
       router.replace(destination);
@@ -157,15 +199,63 @@ function RegisterForm() {
             aria-invalid={Boolean(errors.email) || undefined}
           />
         </Field>
-        <Field label="Profile photo URL (optional)" error={errors.profileImage} hint="Paste a link to your photo, or leave it blank and add one later.">
-          <Input
-            type="url"
-            value={values.profileImage}
-            onChange={(event) => set("profileImage")(event.target.value)}
-            autoComplete="photo"
-            placeholder="https://example.com/photo.jpg"
-            aria-invalid={Boolean(errors.profileImage) || undefined}
-          />
+        <Field
+          label="Profile photo (optional)"
+          error={errors.profileImage}
+          hint="Upload a photo or paste a link — or leave it blank and add one later."
+        >
+          <span className="flex items-start gap-3">
+            <span className="min-w-0 flex-1 space-y-2">
+              <Input
+                type="url"
+                value={values.profileImage}
+                onChange={(event) => {
+                  clearPhoto();
+                  set("profileImage")(event.target.value);
+                }}
+                autoComplete="photo"
+                placeholder="https://example.com/photo.jpg"
+                aria-invalid={Boolean(errors.profileImage) || undefined}
+              />
+              <span className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  aria-hidden
+                  tabIndex={-1}
+                  onChange={(event) => pickPhoto(event.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-violet px-4 py-2 text-[13px] font-extrabold text-white shadow-[0_10px_24px_rgba(108,76,241,0.28)] transition hover:-translate-y-0.5 hover:bg-violet/90 focus:outline-none focus:ring-4 focus:ring-violet/20"
+                >
+                  <ImagePlus className="h-4 w-4" /> {photoFile ? "Change photo" : "Upload photo"}
+                </button>
+                {photoFile && (
+                  <button
+                    type="button"
+                    onClick={clearPhoto}
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-[13px] font-extrabold text-slate-500 ring-1 ring-ink/10 transition hover:text-red-600"
+                  >
+                    <X className="h-3.5 w-3.5" /> Remove
+                  </button>
+                )}
+              </span>
+              {photoFile && <span className="block truncate text-xs font-semibold text-slate-400">{photoFile.name} — uploads after your account is created.</span>}
+            </span>
+            {(photoPreview || /^https?:\/\/\S+$/i.test(values.profileImage.trim())) && (
+              // Local object-URL or user-pasted URL preview.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoPreview ?? values.profileImage.trim()}
+                alt="Profile photo preview"
+                className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-ink/10"
+              />
+            )}
+          </span>
         </Field>
         <Field label="Password" error={errors.password}>
           <PasswordInput value={values.password} onChange={set("password")} autoComplete="new-password" invalid={Boolean(errors.password)} />
