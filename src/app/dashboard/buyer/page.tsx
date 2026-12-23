@@ -12,7 +12,7 @@ import type { AnyRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 export default function BuyerDashboardPage() {
-  const { data, error, loading, reload } = useApi<AnyRecord>("/buyer/dashboard");
+  const { data, error, loading, reload } = useApi<AnyRecord>("/buyer/dashboard", { requireRole: "buyer" });
   const recentPurchases = asArray<AnyRecord>(data?.recentPurchases);
   const recentDownloads = asArray<AnyRecord>(data?.recentDownloads);
 

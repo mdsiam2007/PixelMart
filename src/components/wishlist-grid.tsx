@@ -14,7 +14,7 @@ import { useApi } from "@/lib/use-api";
 /** Shared wishlist grid: buyer dashboard and the standalone /wishlist page
     (reachable by every role from the mobile bottom navigation). */
 export function WishlistGrid() {
-  const { data, error, loading, reload, setData } = useApi<Product[]>("/wishlist");
+  const { data, error, loading, reload, setData } = useApi<Product[]>("/wishlist", { requireAuth: true });
   const { wishlistIds, wishlistLoaded, syncWishlist, removeWishlistId } = useShop();
   const [removing, setRemoving] = useState<string | null>(null);
   const fetched = asArray<Product>(data);

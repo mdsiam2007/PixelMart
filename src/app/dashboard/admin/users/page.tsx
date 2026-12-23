@@ -21,12 +21,12 @@ export default function AdminUsersPage() {
   const { input, setInput, search } = useDebouncedSearch();
 
   const { data, meta, error, loading, reload } = useApi<AnyRecord[]>(
-    `/admin/users${queryString({ search, role, status, page, limit: 10 })}`,
+    `/admin/users${queryString({ search, role, status, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const users = asArray<AnyRecord>(data);
   const [acting, setActing] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const detail = useApi<AnyRecord>(detailId ? `/admin/users/${detailId}` : null);
+  const detail = useApi<AnyRecord>(detailId ? `/admin/users/${detailId}` : null, { requireRole: "admin" });
 
   async function updateUser(user: AnyRecord, patch: { role?: string; status?: string }, confirmMessage: string) {
     if (!window.confirm(confirmMessage)) return;

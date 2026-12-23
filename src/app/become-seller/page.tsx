@@ -70,10 +70,12 @@ function BecomeSellerContent() {
   }, []);
 
   useEffect(() => {
-    // Initial application fetch; load() owns its loading state.
+    // Initial application fetch — only once a user is signed in, so guests
+    // being redirected by the Guard never trigger a console 401.
+    if (!user) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-  }, [load]);
+  }, [load, user]);
 
   // The API returns { status: "none" } for buyers who never applied — that is
   // "no application", not a pending one, so the form must show.

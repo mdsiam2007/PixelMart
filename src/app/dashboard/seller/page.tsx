@@ -11,7 +11,7 @@ import type { AnyRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 export default function SellerDashboardPage() {
-  const { data, error, loading, reload } = useApi<AnyRecord>("/seller/dashboard");
+  const { data, error, loading, reload } = useApi<AnyRecord>("/seller/dashboard", { requireRole: "seller" });
   const monthly = asArray<AnyRecord>(data?.monthlySales).map((row) => ({
     label: text(row.month, ""),
     sales: num(row.sales),

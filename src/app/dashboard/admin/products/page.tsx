@@ -21,7 +21,7 @@ export default function AdminProductsPage() {
   const { input, setInput, search } = useDebouncedSearch();
 
   const { data, meta, error, loading, reload } = useApi<Product[]>(
-    `/admin/products${queryString({ status, search, page, limit: 10 })}`,
+    `/admin/products${queryString({ status, search, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const products = asArray<Product>(data);
   const [acting, setActing] = useState<string | null>(null);

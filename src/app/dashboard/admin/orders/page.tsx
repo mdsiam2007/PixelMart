@@ -20,7 +20,7 @@ export default function AdminOrdersPage() {
   const { input, setInput, search } = useDebouncedSearch();
 
   const { data, meta, error, loading, reload } = useApi<Order[]>(
-    `/admin/orders${queryString({ search, paymentStatus, orderStatus, page, limit: 10 })}`,
+    `/admin/orders${queryString({ search, paymentStatus, orderStatus, page, limit: 10 })}`, { requireRole: "admin" }
   );
   const orders = asArray<Order>(data);
   const [selected, setSelected] = useState<string | null>(null);
