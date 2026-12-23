@@ -41,7 +41,11 @@ Next.js client for Programming Hero Assignment 10 (web-14).
   decisions, product approval with rejection reasons, order/payment
   monitoring, review moderation and coupon management
 - Mandatory AI product recommendations through the backend
-  (`POST /api/ai/recommend`) with loading skeletons and graceful errors
+  (`POST /api/ai/recommend`) with loading skeletons and graceful errors,
+  a floating AI assistant chatbot with a dedicated `/ai-assistant` page,
+  and a seller "Generate with AI" description generator in the product
+  form (`POST /api/ai/product-description`) that writes the short/full
+  description and tags from the product name
 - Zod validation on every form, Framer Motion entrance/hover animation,
   skeleton, empty and error states throughout; the UI stays usable when
   the API is temporarily unreachable

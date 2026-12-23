@@ -1,12 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Save } from "lucide-react";
+import { LoaderCircle, Save, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { idOf, parseList, text, zodErrors } from "@/components/dashboard-widgets";
 import { ImageUploadField, MultiImageUploadField } from "@/components/image-upload";
 import { Field, Input, PrimaryButton, SecondaryButton, Select, Textarea } from "@/components/ui";
+import { apiData, errorMessage } from "@/lib/api";
 import type { Category, Product } from "@/lib/types";
+
+interface AiDescription {
+  shortDescription: string;
+  fullDescription: string;
+  tags: string[];
+}
 
 export const productSchema = z
   .object({
@@ -102,8 +110,66 @@ export function ProductForm({
   const [form, setForm] = useState<ProductFormState>(() => initialState(initialProduct));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [previewUploading, setPreviewUploading] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiConfirm, setAiConfirm] = useState(false);
   const set = (key: keyof ProductFormState) => (event: { target: { value: string } }) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  const aiReady = form.name.trim().length >= 3;
+  const hasExistingCopy = Boolean(
+    form.shortDescription.trim() || form.fullDescription.trim() || form.tags.trim(),
+  );
+
+  async function generateDescription() {
+    setAiConfirm(false);
+    setAiBusy(true);
+    try {
+      const categoryName = categories.find(
+        (category) => idOf(category) === form.categoryId,
+      )?.name;
+      const result = await apiData<AiDescription>("/ai/product-description", {
+        method: "POST",
+        body: JSON.stringify({
+          name: form.name.trim().slice(0, 120),
+          ...(categoryName ? { categoryName } : {}),
+          ...(form.fileType.trim() ? { fileType: form.fileType.trim().slice(0, 40) } : {}),
+          ...(form.shortDescription.trim()
+            ? { existingShortDescription: form.shortDescription.trim().slice(0, 300) }
+            : {}),
+        }),
+      });
+      setForm((current) => ({
+        ...current,
+        shortDescription: result.shortDescription,
+        fullDescription: result.fullDescription,
+        tags: result.tags.length ? result.tags.join(", ") : current.tags,
+      }));
+      setErrors((current) => {
+        const next = { ...current };
+        delete next.shortDescription;
+        delete next.fullDescription;
+        delete next.tags;
+        return next;
+      });
+      toast.success("AI description added — review it before submitting");
+    } catch (err) {
+      toast.error(errorMessage(err), {
+        action: { label: "Retry", onClick: () => void generateDescription() },
+      });
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function onGenerateClick() {
+    if (!aiReady || aiBusy) return;
+    // Never silently overwrite copy the seller already wrote.
+    if (hasExistingCopy) {
+      setAiConfirm(true);
+      return;
+    }
+    void generateDescription();
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -148,6 +214,50 @@ export function ProductForm({
       <Field label="File type" error={errors.fileType} hint="e.g. ZIP, Figma, MP4, PDF">
         <Input value={form.fileType} onChange={set("fileType")} placeholder="ZIP" />
       </Field>
+      <div className="sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-violet-50 p-3 ring-1 ring-violet-200 dark:bg-violet-500/10 dark:ring-violet-400/30">
+          <button
+            type="button"
+            onClick={onGenerateClick}
+            disabled={!aiReady || aiBusy}
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(124,58,237,0.35)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+          >
+            {aiBusy ? (
+              <LoaderCircle className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            {aiBusy ? "Generating…" : "Generate with AI"}
+          </button>
+          <p className="min-w-0 flex-1 text-xs leading-5 text-ink/60 dark:text-white/60">
+            {aiReady
+              ? "AI writes the short + full description and tags from your product name. Review before submitting."
+              : "Type a product name (at least 3 characters) first, then let AI write the description and tags."}
+          </p>
+        </div>
+        {aiConfirm && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-400/30">
+            <p className="min-w-0 flex-1 text-sm text-amber-900 dark:text-amber-100">
+              Replace your existing description and tags with AI-generated copy?
+            </p>
+            <button
+              type="button"
+              onClick={() => void generateDescription()}
+              disabled={aiBusy}
+              className="rounded-full bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+            >
+              Yes, replace
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiConfirm(false)}
+              className="rounded-full px-3 py-1.5 text-sm font-semibold text-amber-900 ring-1 ring-amber-300 transition hover:bg-amber-100 dark:text-amber-100 dark:ring-amber-400/40 dark:hover:bg-amber-500/20"
+            >
+              Keep mine
+            </button>
+          </div>
+        )}
+      </div>
       <div className="sm:col-span-2">
         <Field label="Short description" error={errors.shortDescription} hint="Shown on product cards (max 300 characters).">
           <Textarea value={form.shortDescription} onChange={set("shortDescription")} placeholder="One or two sentences that sell the outcome…" maxLength={300} className="min-h-20" />
