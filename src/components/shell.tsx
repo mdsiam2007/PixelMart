@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { LogOut, Menu, Scale, ShoppingCart, Sparkles, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Heart, LayoutDashboard, LogOut, Menu, Scale, ShoppingCart, Sparkles, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, dashboardPath, useSessionUser } from "@/lib/auth-client";
 import { useShop } from "./providers";
@@ -24,6 +25,21 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const { user, isPending } = useSessionUser();
   const { cartCount, compareIds } = useShop();
   const [open, setOpen] = useState(false);
+
+  // Lock body scroll and close on Esc while the mobile drawer is open.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open ]);
 
   if (pathname.startsWith("/dashboard")) return <>{children}</>;
 
@@ -84,31 +100,98 @@ export function PublicShell({ children }: { children: ReactNode }) {
             ) : (
               <span className="hidden h-9 w-24 animate-pulse rounded-full bg-ink/[0.07] md:block" />
             )}
-            <button className="rounded-full bg-white p-2.5 shadow-sm ring-1 ring-ink/[0.06] lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Toggle menu">
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <button className="rounded-full bg-white p-2.5 shadow-sm ring-1 ring-ink/[0.06] lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
+              <Menu className="h-5 w-5" />
             </button>
           </div>
         </div>
-        {open && (
-          <nav className="container-x grid gap-1 pb-5 lg:hidden" aria-label="Mobile">
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="rounded-xl bg-white px-4 py-3 font-bold shadow-sm">{link.label}</Link>
-            ))}
-            <Link href="/compare" onClick={() => setOpen(false)} className="rounded-xl bg-white px-4 py-3 font-bold shadow-sm">Compare Products</Link>
-            {user ? (
-              <>
-                <Link href={dashboardPath(user.role)} onClick={() => setOpen(false)} className="rounded-xl bg-white px-4 py-3 font-bold shadow-sm">Dashboard</Link>
-                <button onClick={logout} className="rounded-xl bg-white px-4 py-3 text-left font-bold shadow-sm">Logout</button>
-              </>
-            ) : (
-              <>
-                <Link href="/login" onClick={() => setOpen(false)} className="rounded-xl bg-white px-4 py-3 font-bold shadow-sm">Login</Link>
-                <Link href="/register" onClick={() => setOpen(false)} className="btn-primary mt-1">Register</Link>
-              </>
-            )}
-          </nav>
-        )}
       </header>
+
+      {/* Mobile drawer: slides in from the right. */}
+      <AnimatePresence>
+        {open && (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <motion.div
+              className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+            />
+            <motion.aside
+              className="absolute right-0 top-0 flex h-full w-[86vw] max-w-sm flex-col bg-cream shadow-2xl"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+              style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+            >
+              <div className="flex items-center justify-between px-5 py-4">
+                <Logo />
+                <button className="rounded-full bg-white p-2.5 shadow-sm ring-1 ring-ink/[0.06]" onClick={() => setOpen(false)} aria-label="Close menu">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <nav className="flex-1 space-y-1.5 overflow-y-auto px-4 pb-4" aria-label="Mobile">
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className={`block rounded-2xl px-4 py-3.5 font-bold shadow-sm transition ${pathname === link.href ? "bg-ink text-white" : "bg-white hover:text-violet"}`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+                <Link href="/#ai-recommendations" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3.5 font-bold text-violet shadow-sm">
+                  <Sparkles className="h-4 w-4" /> AI Picks
+                </Link>
+                <div className="grid grid-cols-3 gap-1.5 pt-2">
+                  <Link href="/wishlist" onClick={() => setOpen(false)} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3.5 text-xs font-extrabold shadow-sm">
+                    <Heart className="h-5 w-5 text-coral" /> Wishlist
+                  </Link>
+                  <Link href="/compare" onClick={() => setOpen(false)} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3.5 text-xs font-extrabold shadow-sm">
+                    <Scale className="h-5 w-5" /> Compare
+                    {compareIds.length > 0 && <span className="absolute right-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[10px] font-extrabold text-white">{compareIds.length}</span>}
+                  </Link>
+                  <Link href="/checkout" onClick={() => setOpen(false)} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3.5 text-xs font-extrabold shadow-sm">
+                    <ShoppingCart className="h-5 w-5" /> Cart
+                    {cartCount > 0 && <span className="absolute right-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[10px] font-extrabold text-white">{cartCount}</span>}
+                  </Link>
+                </div>
+                <div className="pt-2">
+                  <ThemeToggle withLabel className="w-full justify-center" />
+                </div>
+              </nav>
+              <div className="space-y-1.5 border-t border-ink/[0.06] px-4 py-4">
+                {!isPending && user ? (
+                  <>
+                    <Link href={dashboardPath(user.role)} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5 font-bold shadow-sm">
+                      <LayoutDashboard className="h-5 w-5" /> Dashboard
+                    </Link>
+                    <Link href="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5 font-bold shadow-sm">
+                      <UserRound className="h-5 w-5" /> Profile
+                    </Link>
+                    <button
+                      onClick={() => { setOpen(false); void logout(); }}
+                      className="flex w-full items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5 text-left font-bold text-red-600 shadow-sm"
+                    >
+                      <LogOut className="h-5 w-5" /> Logout
+                    </button>
+                  </>
+                ) : !isPending ? (
+                  <>
+                    <Link href="/login" onClick={() => setOpen(false)} className="btn-secondary w-full">Login</Link>
+                    <Link href="/register" onClick={() => setOpen(false)} className="btn-primary w-full">Register</Link>
+                  </>
+                ) : (
+                  <span className="block h-12 animate-pulse rounded-2xl bg-ink/[0.07]" />
+                )}
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       <main className="flex-1">{children}</main>
 

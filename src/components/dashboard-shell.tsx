@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   BadgeCheck, BarChart3, Boxes, CreditCard, Heart, Home, LayoutDashboard, LogOut, Menu, MessageSquareText,
   Package, PlusCircle, Receipt, Settings, ShoppingBag, Store, TicketPercent, UserRound, Users, Wallet, X,
@@ -50,6 +51,21 @@ export function DashboardShell({ role, title, subtitle, children }: { role: Role
   const { user } = useSessionUser();
   const [open, setOpen] = useState(false);
   const avatar = user?.profileImage || user?.image;
+
+  // Lock body scroll and close on Esc while the mobile drawer is open.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open ]);
 
   const sidebar = (
     <div className="flex h-full flex-col">
@@ -105,11 +121,30 @@ export function DashboardShell({ role, title, subtitle, children }: { role: Role
     <Guard role={role}>
       <div className="min-h-screen bg-cream lg:grid lg:grid-cols-[280px_1fr]">
         <aside className="sticky top-0 hidden h-screen border-r border-ink/[0.06] bg-white lg:block">{sidebar}</aside>
-        {open && (
-          <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)}>
-            <aside className="h-full w-[86vw] max-w-xs bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
-          </div>
-        )}
+        {/* Mobile dashboard drawer: slides in from the right, like the public menu. */}
+        <AnimatePresence>
+          {open && (
+            <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Dashboard menu">
+              <motion.div
+                className="absolute inset-0 bg-ink/45 backdrop-blur-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setOpen(false)}
+              />
+              <motion.aside
+                className="absolute right-0 top-0 h-full w-[86vw] max-w-xs bg-white shadow-2xl"
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ type: "tween", duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+                style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+              >
+                {sidebar}
+              </motion.aside>
+            </div>
+          )}
+        </AnimatePresence>
         <div className="min-w-0">
           <header className="sticky top-0 z-30 border-b border-ink/[0.06] bg-cream/90 backdrop-blur-xl">
             <div className="flex items-center gap-3 px-4 py-4 sm:px-7">
