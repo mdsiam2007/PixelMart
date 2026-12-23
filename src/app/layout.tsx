@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PublicShell } from "@/components/shell";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
+import { THEME_INIT_SCRIPT } from "@/components/theme";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
@@ -15,10 +17,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={jakarta.variable}>
+    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#faf7f1" />
+        {/* Runs before first paint: applies the saved/system theme so the
+            page never flashes light-then-dark (or the reverse). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <Providers>
           <PublicShell>{children}</PublicShell>
+          <MobileBottomNav />
         </Providers>
       </body>
     </html>

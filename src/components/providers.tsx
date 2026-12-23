@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Toaster, toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { effectivePrice } from "@/lib/format";
+import { useTheme } from "./theme";
 
 export interface CartItem {
   productId: string;
@@ -41,6 +42,7 @@ function read<T>(key: string, fallback: T): T {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  const { dark } = useTheme();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
@@ -113,7 +115,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ShopContext.Provider value={value}>
       {children}
-      <Toaster richColors position="top-right" toastOptions={{ style: { borderRadius: 14 } }} />
+      <Toaster richColors theme={dark ? "dark" : "light"} position="top-right" toastOptions={{ style: { borderRadius: 14 } }} />
     </ShopContext.Provider>
   );
 }
