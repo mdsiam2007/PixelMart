@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, LoaderCircle, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { queryString } from "@/lib/api";
 import type { Category, Product } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -57,6 +58,9 @@ function ExploreContent() {
   // overwrite the draft (that would eat trailing spaces / move the cursor
   // while typing). External URL changes (back button, category links) sync.
   const [lastApplied, setLastApplied] = useState<string | null>(null);
+  // Mobile filter panel starts collapsed so products own the first screen;
+  // desktop sidebar is always visible (separate markup below).
+  const [filtersOpen, setFiltersOpen] = useState(false);
   if (
     prevUrlDraft.search !== draftFromUrl.search ||
     prevUrlDraft.minPrice !== draftFromUrl.minPrice ||
@@ -151,6 +155,140 @@ function ExploreContent() {
     router.replace("/explore", { scroll: false });
   }
 
+  // Active-filter chips (mobile): applied state stays visible while the
+  // panel is collapsed, and each chip can remove its own filter.
+  const categoryName = (categories.data ?? []).find((category) => category.id === filters.category)?.name;
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === filters.sort)?.label;
+  const activeChips: { key: string; label: string; remove: () => void }[] = [];
+  if (filters.category) {
+    activeChips.push({ key: "category", label: categoryName ?? "Category", remove: () => update({ category: "" }) });
+  }
+  if (draft.minPrice.trim()) {
+    activeChips.push({
+      key: "minPrice",
+      label: `Min $${draft.minPrice.trim()}`,
+      remove: () => setDraft((value) => ({ ...value, minPrice: "" })),
+    });
+  }
+  if (draft.maxPrice.trim()) {
+    activeChips.push({
+      key: "maxPrice",
+      label: `Max $${draft.maxPrice.trim()}`,
+      remove: () => setDraft((value) => ({ ...value, maxPrice: "" })),
+    });
+  }
+  if (filters.rating) {
+    activeChips.push({ key: "rating", label: `${filters.rating}★ & up`, remove: () => update({ rating: "" }) });
+  }
+  if (draft.fileType.trim()) {
+    activeChips.push({
+      key: "fileType",
+      label: draft.fileType.trim(),
+      remove: () => setDraft((value) => ({ ...value, fileType: "" })),
+    });
+  }
+  // Badge counts filter fields only (search and sort live outside the panel
+  // / are shown as a chip), matching what the Filters button controls.
+  const activeFilterCount = activeChips.length;
+  if (filters.sort) {
+    activeChips.push({ key: "sort", label: sortLabel ?? "Sorted", remove: () => update({ sort: "" }) });
+  }
+
+  function searchInput(ariaLabel: string) {
+    return (
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Input
+          value={draft.search}
+          onChange={(event) => setDraft((value) => ({ ...value, search: event.target.value }))}
+          placeholder="Search products…"
+          aria-label={ariaLabel}
+          className="!pl-9"
+        />
+      </div>
+    );
+  }
+
+  // Shared filter fields. Rendered twice (mobile collapsible panel +
+  // desktop sidebar) with visibility toggled by breakpoint; both copies are
+  // controlled by the same state, the hidden copy is display:none.
+  function filterFields(prefix: string, includeSearch: boolean) {
+    return (
+      <div className="space-y-5">
+        {includeSearch && <Field label="Search">{searchInput("Search products")}</Field>}
+
+        <Field label="Category">
+          <Select value={filters.category} onChange={(event) => update({ category: event.target.value })}>
+            <option value="">All categories</option>
+            {(categories.data ?? []).map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Min price">
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              inputMode="decimal"
+              value={draft.minPrice}
+              onChange={(event) => setDraft((value) => ({ ...value, minPrice: event.target.value }))}
+              placeholder="0"
+            />
+          </Field>
+          <Field label="Max price">
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              inputMode="decimal"
+              value={draft.maxPrice}
+              onChange={(event) => setDraft((value) => ({ ...value, maxPrice: event.target.value }))}
+              placeholder="Any"
+            />
+          </Field>
+        </div>
+
+        <Field label="Minimum rating">
+          <Select value={filters.rating} onChange={(event) => update({ rating: event.target.value })}>
+            <option value="">Any rating</option>
+            <option value="4.5">4.5 &amp; up</option>
+            <option value="4">4.0 &amp; up</option>
+            <option value="3">3.0 &amp; up</option>
+          </Select>
+        </Field>
+
+        <Field label="File type" hint="e.g. ZIP, PDF, Figma">
+          <Input
+            value={draft.fileType}
+            onChange={(event) => setDraft((value) => ({ ...value, fileType: event.target.value }))}
+            placeholder="Any file type"
+            list={`${prefix}-file-types`}
+          />
+          <datalist id={`${prefix}-file-types`}>
+            {FILE_TYPE_SUGGESTIONS.map((type) => (
+              <option key={type} value={type} />
+            ))}
+          </datalist>
+        </Field>
+
+        <Field label="Sort by">
+          <Select value={filters.sort} onChange={(event) => update({ sort: event.target.value })}>
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value || "default"} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+    );
+  }
+
   const pageNumbers = useMemo(() => {
     const pages: number[] = [];
     const start = Math.max(1, Math.min(filters.page - 2, totalPages - 4));
@@ -159,113 +297,127 @@ function ExploreContent() {
   }, [filters.page, totalPages]);
 
   return (
-    <section className="container-x py-12 sm:py-16">
+    <section className="container-x py-7 sm:py-12 lg:py-16">
       <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-coral">Marketplace</p>
-      <h1 className="mt-1.5 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Explore Products</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
+      <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">Explore Products</h1>
+      <p className="mt-3 hidden max-w-2xl text-sm leading-6 text-slate-500 sm:block sm:text-base">
         Search and filter digital products from independent creators. Compare up to three, save favourites to your wishlist, and download instantly after checkout.
       </p>
 
-      <div className="mt-9 grid items-start gap-8 lg:grid-cols-[280px_1fr]">
-        {/* Filters */}
-        <form onSubmit={applyDraft} className="card space-y-5 p-6 lg:sticky lg:top-24">
-          <div className="flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 text-base font-extrabold text-ink">
-              <SlidersHorizontal className="h-4.5 w-4.5 text-violet" /> Filters
-            </h2>
+      <div className="mt-5 grid items-start gap-5 sm:mt-9 lg:grid-cols-[280px_1fr] lg:gap-8">
+        {/* Filters: compact sticky toolbar + collapsed panel on mobile,
+            always-visible sidebar on desktop. */}
+        <form
+          onSubmit={applyDraft}
+          className="card sticky top-[80px] z-30 p-3.5 sm:p-5 lg:top-24 lg:p-6"
+        >
+          {/* Mobile toolbar */}
+          <div className="lg:hidden">
+            <div className="flex items-center gap-2.5">
+              <div className="min-w-0 flex-1">{searchInput("Search products")}</div>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((open) => !open)}
+                aria-expanded={filtersOpen}
+                aria-controls="mobile-filter-panel"
+                className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-extrabold shadow-sm ring-1 transition ${
+                  filtersOpen || activeFilterCount > 0
+                    ? "bg-violet text-white ring-violet"
+                    : "bg-white text-ink ring-ink/10 hover:ring-violet/40"
+                }`}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span
+                    className="grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[11px] font-extrabold text-white"
+                    aria-label={`${activeFilterCount} active filters`}
+                  >
+                    {activeFilterCount}
+                  </span>
+                )}
+                <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${filtersOpen ? "rotate-180" : ""}`} />
+              </button>
+            </div>
+
+            {/* Active filter chips stay visible while collapsed */}
+            {activeChips.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Active filters">
+                {activeChips.map((chip) => (
+                  <span
+                    key={chip.key}
+                    className="inline-flex items-center gap-1 rounded-full bg-violet/10 py-1 pl-2.5 pr-1 text-xs font-extrabold text-violet"
+                  >
+                    {chip.label}
+                    <button
+                      type="button"
+                      onClick={chip.remove}
+                      aria-label={`Remove ${chip.label} filter`}
+                      className="grid h-5 w-5 place-items-center rounded-full transition hover:bg-violet hover:text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold text-coral hover:underline"
+                >
+                  <RotateCcw className="h-3 w-3" /> Clear all
+                </button>
+              </div>
+            )}
+
+            <AnimatePresence initial={false}>
+              {filtersOpen && (
+                <motion.div
+                  id="mobile-filter-panel"
+                  role="region"
+                  aria-label="Product filters"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  <div className="modal-scroll max-h-[calc(100dvh-370px)] overflow-y-auto overscroll-contain pt-4">
+                    {filterFields("mobile", false)}
+                    <div className="sticky bottom-0 mt-5 flex gap-2.5 bg-white pb-1 pt-2.5">
+                      {hasActiveFilters && (
+                        <button type="button" onClick={clearFilters} className="btn-secondary flex-1">
+                          <RotateCcw className="h-4 w-4" /> Clear all
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setFiltersOpen(false)} className="btn-primary flex-1 whitespace-nowrap !px-4">
+                        <Check className="h-4 w-4" /> Show {total} {total === 1 ? "result" : "results"}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Desktop sidebar */}
+          <div className="hidden space-y-5 lg:block">
+            <div className="flex items-center justify-between">
+              <h2 className="inline-flex items-center gap-2 text-base font-extrabold text-ink">
+                <SlidersHorizontal className="h-4.5 w-4.5 text-violet" /> Filters
+              </h2>
+              {hasActiveFilters && (
+                <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 text-xs font-extrabold text-coral hover:underline">
+                  <RotateCcw className="h-3.5 w-3.5" /> Clear all
+                </button>
+              )}
+            </div>
+            {filterFields("desktop", true)}
             {hasActiveFilters && (
-              <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 text-xs font-extrabold text-coral hover:underline">
-                <RotateCcw className="h-3.5 w-3.5" /> Clear all
+              <button type="button" onClick={clearFilters} className="btn-secondary w-full">
+                <RotateCcw className="h-4 w-4" /> Clear all filters
               </button>
             )}
           </div>
-
-          <Field label="Search">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={draft.search}
-                onChange={(event) => setDraft((value) => ({ ...value, search: event.target.value }))}
-                placeholder="Product name or keyword"
-                className="!pl-9"
-              />
-            </div>
-          </Field>
-
-          <Field label="Category">
-            <Select value={filters.category} onChange={(event) => update({ category: event.target.value })}>
-              <option value="">All categories</option>
-              {(categories.data ?? []).map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Min price">
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                inputMode="decimal"
-                value={draft.minPrice}
-                onChange={(event) => setDraft((value) => ({ ...value, minPrice: event.target.value }))}
-                placeholder="0"
-              />
-            </Field>
-            <Field label="Max price">
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                inputMode="decimal"
-                value={draft.maxPrice}
-                onChange={(event) => setDraft((value) => ({ ...value, maxPrice: event.target.value }))}
-                placeholder="Any"
-              />
-            </Field>
-          </div>
-
-          <Field label="Minimum rating">
-            <Select value={filters.rating} onChange={(event) => update({ rating: event.target.value })}>
-              <option value="">Any rating</option>
-              <option value="4.5">4.5 &amp; up</option>
-              <option value="4">4.0 &amp; up</option>
-              <option value="3">3.0 &amp; up</option>
-            </Select>
-          </Field>
-
-          <Field label="File type" hint="e.g. ZIP, PDF, Figma">
-            <Input
-              value={draft.fileType}
-              onChange={(event) => setDraft((value) => ({ ...value, fileType: event.target.value }))}
-              placeholder="Any file type"
-              list="pixelmart-file-types"
-            />
-            <datalist id="pixelmart-file-types">
-              {FILE_TYPE_SUGGESTIONS.map((type) => (
-                <option key={type} value={type} />
-              ))}
-            </datalist>
-          </Field>
-
-          <Field label="Sort by">
-            <Select value={filters.sort} onChange={(event) => update({ sort: event.target.value })}>
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value || "default"} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          {hasActiveFilters && (
-            <button type="button" onClick={clearFilters} className="btn-secondary w-full">
-              <RotateCcw className="h-4 w-4" /> Clear all filters
-            </button>
-          )}
         </form>
 
         {/* Results */}
