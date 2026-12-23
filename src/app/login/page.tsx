@@ -33,13 +33,13 @@ function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [demoLoggingIn, setDemoLoggingIn] = useState<string | null>(null);
 
   const registerHref = redirectParam ? `/register?redirect=${encodeURIComponent(redirectParam)}` : "/register";
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function performLogin(loginEmail: string, loginPassword: string) {
     setFormError(null);
-    const parsed = loginSchema.safeParse({ email, password });
+    const parsed = loginSchema.safeParse({ email: loginEmail, password: loginPassword });
     if (!parsed.success) {
       setErrors(zodFieldErrors(parsed.error));
       return;
@@ -65,7 +65,24 @@ function LoginForm() {
       toast.error(message);
     } finally {
       setSubmitting(false);
+      setDemoLoggingIn(null);
     }
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    void performLogin(email, password);
+  }
+
+  /** Demo "Use" fills the form and logs in immediately — no extra Log in tap. */
+  function loginWithDemoAccount(account: (typeof demoAccounts)[number]) {
+    if (submitting) return;
+    setEmail(account.email);
+    setPassword(account.password);
+    setErrors({});
+    setFormError(null);
+    setDemoLoggingIn(account.role);
+    void performLogin(account.email, account.password);
   }
 
   async function switchAccount() {
@@ -176,7 +193,7 @@ function LoginForm() {
               Demo Login Credentials
             </span>
             <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-              {demoOpen ? "Pick a role to auto-fill the form, then press Log in." : "Tap to show demo accounts for Admin, Seller and Buyer."}
+              {demoOpen ? "Tap Use on a role to log in instantly." : "Tap to show demo accounts for Admin, Seller and Buyer."}
             </span>
           </span>
           <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-300 ${demoOpen ? "rotate-180" : ""}`} aria-hidden />
@@ -204,17 +221,13 @@ function LoginForm() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setEmail(account.email);
-                  setPassword(account.password);
-                  setErrors({});
-                  setFormError(null);
-                  toast.success(`${account.role} demo credentials filled in`);
-                }}
-                aria-label={`Use ${account.role} demo credentials`}
-                className="shrink-0 rounded-full bg-violet px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(108,76,241,0.28)] transition hover:-translate-y-0.5 hover:bg-violet/90 focus:outline-none focus:ring-4 focus:ring-violet/20"
+                onClick={() => loginWithDemoAccount(account)}
+                disabled={submitting}
+                aria-label={`Log in as ${account.role} demo account`}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-violet px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(108,76,241,0.28)] transition hover:-translate-y-0.5 hover:bg-violet/90 focus:outline-none focus:ring-4 focus:ring-violet/20 disabled:pointer-events-none disabled:opacity-60"
               >
-                Use
+                {demoLoggingIn === account.role ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
+                {demoLoggingIn === account.role ? "Logging in…" : "Use"}
               </button>
             </li>
           ))}

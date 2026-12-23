@@ -47,6 +47,14 @@ body { background: #faf7f1; color: #16142b; font-family: var(--font-sans); }
 }
 .btn-details:hover .arrow-chip { transform: translateX(2px); }
 
+/* Modal sheet body: momentum scrolling + a visible slim scrollbar so it is
+   obvious the content scrolls (phones hide overlay scrollbars by default). */
+.modal-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(108,76,241,.45) rgba(22,20,43,.06); }
+.modal-scroll::-webkit-scrollbar { width: 6px; }
+.modal-scroll::-webkit-scrollbar-track { background: rgba(22,20,43,.05); border-radius: 999px; }
+.modal-scroll::-webkit-scrollbar-thumb { background: rgba(108,76,241,.45); border-radius: 999px; }
+.modal-scroll::-webkit-scrollbar-thumb:hover { background: rgba(108,76,241,.7); }
+
 .card { border: 1px solid rgba(22,20,43,.06); background: white; border-radius: 1.5rem; box-shadow: 0 12px 35px rgba(22,20,43,.06); }
 .container-x { width: min(1240px, calc(100% - 2rem)); margin-inline: auto; }
 @media (max-width: 480px) { .container-x { width: calc(100% - 1.25rem); } }
