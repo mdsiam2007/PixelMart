@@ -433,10 +433,16 @@ export function ChatbotWidget() {
   if (pathname.startsWith("/dashboard") || pathname === "/ai-assistant") return null;
 
   const loggedIn = !isPending && Boolean(user);
-  // Above the mobile bottom nav (4.25rem + safe area) when it is visible.
-  const buttonBottom = loggedIn
-    ? "calc(5.25rem + env(safe-area-inset-bottom))"
-    : "calc(1.25rem + env(safe-area-inset-bottom))";
+  // Above the mobile bottom nav (4.25rem + safe area) when it is visible;
+  // product pages also carry a sticky buy bar, so float above that too.
+  const onProductPage = pathname.startsWith("/products/");
+  const buttonBottom = onProductPage
+    ? loggedIn
+      ? "calc(10.25rem + env(safe-area-inset-bottom))"
+      : "calc(6.25rem + env(safe-area-inset-bottom))"
+    : loggedIn
+      ? "calc(5.25rem + env(safe-area-inset-bottom))"
+      : "calc(1.25rem + env(safe-area-inset-bottom))";
 
   return (
     <>

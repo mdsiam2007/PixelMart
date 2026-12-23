@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, BadgeCheck, Heart, Scale } from "lucide-react";
+import { ArrowRight, BadgeCheck, Eye, Heart, Scale } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
@@ -12,12 +12,14 @@ import { effectivePrice, money } from "@/lib/format";
 import { useSessionUser } from "@/lib/auth-client";
 import { useShop } from "./providers";
 import { Badge, Stars } from "./ui";
+import { QuickViewModal } from "./quick-view";
 
 export function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
   const { user } = useSessionUser();
   const { compareIds, toggleCompare, wishlistIds, toggleWishlist } = useShop();
   const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [quickView, setQuickView] = useState(false);
   const price = effectivePrice(product);
   const saved = wishlistIds.includes(product.id);
 
@@ -66,6 +68,14 @@ export function ProductCard({ product }: { product: Product }) {
           <Heart className="h-4.5 w-4.5" fill={saved ? "currentColor" : "none"} />
         </button>
         <button
+          onClick={() => setQuickView(true)}
+          aria-label={`Quick view ${product.name}`}
+          title="Quick view"
+          className="absolute bottom-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-white text-ink shadow-lg transition hover:scale-105 hover:text-violet focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+        >
+          <Eye className="h-4 w-4" />
+        </button>
+        <button
           onClick={() => toggleCompare(product.id)}
           aria-label="Compare product"
           className={`absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full shadow-lg transition hover:scale-105 ${compareIds.includes(product.id) ? "bg-violet text-white" : "bg-white text-ink"}`}
@@ -97,6 +107,7 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         </div>
       </div>
+      <QuickViewModal product={quickView ? product : null} onClose={() => setQuickView(false)} />
     </motion.article>
   );
 }
