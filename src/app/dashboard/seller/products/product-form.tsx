@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import { z } from "zod";
 import { idOf, parseList, text, zodErrors } from "@/components/dashboard-widgets";
-import { ImageUploadButton, ImageUploadField } from "@/components/image-upload";
+import { ImageUploadField, MultiImageUploadField } from "@/components/image-upload";
 import { Field, Input, PrimaryButton, SecondaryButton, Select, Textarea } from "@/components/ui";
 import type { Category, Product } from "@/lib/types";
 
@@ -15,7 +15,7 @@ export const productSchema = z
     shortDescription: z.string().trim().min(10, "Short description needs at least 10 characters").max(300, "Keep the short description under 300 characters"),
     fullDescription: z.string().trim().min(20, "Full description needs at least 20 characters").max(8000),
     thumbnailUrl: z.string().trim().url("Enter a valid thumbnail image URL"),
-    previewImages: z.string(),
+    previewImages: z.array(z.string().trim().url("Enter a valid preview image URL")).max(10, "You can add up to 10 preview images"),
     fileStorageKey: z.string().trim().min(3, "Enter the storage key for the deliverable file"),
     regularPrice: z.coerce.number().positive("Regular price must be greater than 0"),
     discountPrice: z.string(),
@@ -24,11 +24,6 @@ export const productSchema = z
     fileSize: z.string().trim().min(1, "Enter the file size, e.g. 48 MB"),
   })
   .superRefine((values, ctx) => {
-    for (const image of parseList(values.previewImages)) {
-      if (!z.string().url().safeParse(image).success) {
-        ctx.addIssue({ code: "custom", path: ["previewImages"], message: `“${image}” is not a valid image URL` });
-      }
-    }
     if (parseList(values.tags).length === 0) {
       ctx.addIssue({ code: "custom", path: ["tags"], message: "Add at least one tag" });
     }
@@ -63,7 +58,7 @@ interface ProductFormState {
   shortDescription: string;
   fullDescription: string;
   thumbnailUrl: string;
-  previewImages: string;
+  previewImages: string[];
   fileStorageKey: string;
   regularPrice: string;
   discountPrice: string;
@@ -79,7 +74,7 @@ function initialState(product?: Product | null): ProductFormState {
     shortDescription: product?.shortDescription || "",
     fullDescription: product?.fullDescription || "",
     thumbnailUrl: product?.thumbnailUrl || "",
-    previewImages: (product?.previewImages || []).join("\n"),
+    previewImages: product?.previewImages || [],
     fileStorageKey: text((product as { fileStorageKey?: string } | null | undefined)?.fileStorageKey, ""),
     regularPrice: product?.regularPrice ? String(product.regularPrice) : "",
     discountPrice: product?.discountPrice ? String(product.discountPrice) : "",
@@ -106,6 +101,7 @@ export function ProductForm({
 }) {
   const [form, setForm] = useState<ProductFormState>(() => initialState(initialProduct));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [previewUploading, setPreviewUploading] = useState(false);
   const set = (key: keyof ProductFormState) => (event: { target: { value: string } }) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
 
@@ -124,7 +120,7 @@ export function ProductForm({
       shortDescription: values.shortDescription,
       fullDescription: values.fullDescription,
       thumbnailUrl: values.thumbnailUrl,
-      previewImages: parseList(values.previewImages),
+      previewImages: values.previewImages,
       fileStorageKey: values.fileStorageKey,
       regularPrice: values.regularPrice,
       ...(values.discountPrice.trim() !== "" ? { discountPrice: Number(values.discountPrice) } : {}),
@@ -172,20 +168,15 @@ export function ProductForm({
         />
       </div>
       <div className="sm:col-span-2">
-        <Field label="Preview image URLs" error={errors.previewImages} hint="One URL per line (or comma separated), or upload and the URL is added for you.">
-          <Textarea value={form.previewImages} onChange={set("previewImages")} placeholder={"https://…/preview-1.jpg\nhttps://…/preview-2.jpg"} className="min-h-24" />
-        </Field>
-        <div className="mt-2">
-          <ImageUploadButton
-            label="Upload preview image"
-            onUploaded={(url) =>
-              setForm((current) => ({
-                ...current,
-                previewImages: current.previewImages.trim() ? `${current.previewImages.replace(/\s+$/, "")}\n${url}` : url,
-              }))
-            }
-          />
-        </div>
+        <MultiImageUploadField
+          label="Preview images"
+          value={form.previewImages}
+          onChange={(urls) => setForm((current) => ({ ...current, previewImages: urls }))}
+          error={errors.previewImages}
+          hint="Upload multiple screenshots at once, or add them by URL. Buyers see these on the product page."
+          max={10}
+          onUploadingChange={setPreviewUploading}
+        />
       </div>
       <Field label="Deliverable storage key" error={errors.fileStorageKey} hint="Key of the uploaded file buyers download after payment.">
         <Input value={form.fileStorageKey} onChange={set("fileStorageKey")} placeholder="products/my-pack.zip" />
@@ -206,8 +197,8 @@ export function ProductForm({
       </div>
       {/* Sticky action bar: Save/Cancel stay reachable while the long form scrolls (modal sheet or page). */}
       <div className="sticky bottom-3 z-10 flex flex-wrap gap-2 rounded-2xl bg-white/95 p-2 shadow-[0_12px_35px_rgba(22,20,43,0.14)] ring-1 ring-ink/10 backdrop-blur sm:col-span-2">
-        <PrimaryButton type="submit" disabled={busy}>
-          <Save className="h-4 w-4" /> {busy ? "Saving…" : submitLabel}
+        <PrimaryButton type="submit" disabled={busy || previewUploading}>
+          <Save className="h-4 w-4" /> {busy ? "Saving…" : previewUploading ? "Uploading previews…" : submitLabel}
         </PrimaryButton>
         {onCancel && (
           <SecondaryButton type="button" onClick={onCancel} disabled={busy}>
