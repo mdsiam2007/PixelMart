@@ -196,7 +196,7 @@ export default function ProductDetailsPage() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
   const { user, isPending } = useSessionUser();
-  const { addToCart, compareIds, toggleCompare } = useShop();
+  const { addToCart, compareIds, toggleCompare, wishlistIds, toggleWishlist } = useShop();
   const productState = useApi<Product>(id ? `/products/${encodeURIComponent(id)}` : null);
   const product = productState.data;
 
@@ -266,6 +266,7 @@ export default function ProductDetailsPage() {
   const discountPercent = hasDiscount ? Math.round((1 - price / product.regularPrice) * 100) : 0;
   const isOwnProduct = Boolean(user && product.sellerId === user.id);
   const inCompare = compareIds.includes(product.id);
+  const inWishlist = wishlistIds.includes(product.id);
   const currentImage = gallery[Math.min(selectedImage, Math.max(gallery.length - 1, 0))];
 
   function requireBuyer(action: "buy" | "cart"): boolean {
@@ -302,7 +303,7 @@ export default function ProductDetailsPage() {
     addToCart(product!);
   }
 
-  async function addWishlist() {
+  async function toggleWishlistHandler() {
     if (isPending) return;
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent(`/products/${product!.id}`)}`);
@@ -314,10 +315,7 @@ export default function ProductDetailsPage() {
     }
     setWishlistBusy(true);
     try {
-      await apiData("/wishlist", { method: "POST", body: JSON.stringify({ productId: product!.id }) });
-      toast.success("Saved to wishlist");
-    } catch (error) {
-      toast.error(errorMessage(error));
+      await toggleWishlist(product!.id);
     } finally {
       setWishlistBusy(false);
     }
@@ -547,9 +545,19 @@ export default function ProductDetailsPage() {
                   </button>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <button type="button" onClick={() => void addWishlist()} disabled={wishlistBusy || isPending} className="btn-secondary w-full">
-                    {wishlistBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4 text-coral" />}
-                    Add to Wishlist
+                  <button
+                    type="button"
+                    onClick={() => void toggleWishlistHandler()}
+                    disabled={wishlistBusy || isPending}
+                    aria-pressed={inWishlist}
+                    className={inWishlist ? "btn-secondary w-full !border-coral/50 !bg-coral/10" : "btn-secondary w-full"}
+                  >
+                    {wishlistBusy ? (
+                      <LoaderCircle className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Heart className="h-4 w-4 text-coral" fill={inWishlist ? "currentColor" : "none"} />
+                    )}
+                    {inWishlist ? "Remove from Wishlist" : "Add to Wishlist"}
                   </button>
                   <button
                     type="button"

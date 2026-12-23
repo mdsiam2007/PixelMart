@@ -3,12 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ArrowRight, BadgeCheck, Heart, Scale } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { effectivePrice, money } from "@/lib/format";
-import { apiData, errorMessage } from "@/lib/api";
 import { useSessionUser } from "@/lib/auth-client";
 import { useShop } from "./providers";
 import { Badge, Stars } from "./ui";
@@ -16,8 +16,10 @@ import { Badge, Stars } from "./ui";
 export function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
   const { user } = useSessionUser();
-  const { compareIds, toggleCompare } = useShop();
+  const { compareIds, toggleCompare, wishlistIds, toggleWishlist } = useShop();
+  const [wishlistBusy, setWishlistBusy] = useState(false);
   const price = effectivePrice(product);
+  const saved = wishlistIds.includes(product.id);
 
   async function wishlist() {
     if (!user) {
@@ -28,11 +30,11 @@ export function ProductCard({ product }: { product: Product }) {
       toast.error("Wishlist is available for buyer accounts");
       return;
     }
+    setWishlistBusy(true);
     try {
-      await apiData("/wishlist", { method: "POST", body: JSON.stringify({ productId: product.id }) });
-      toast.success("Saved to wishlist");
-    } catch (error) {
-      toast.error(errorMessage(error));
+      await toggleWishlist(product.id);
+    } finally {
+      setWishlistBusy(false);
     }
   }
 
@@ -53,8 +55,15 @@ export function ProductCard({ product }: { product: Product }) {
           className="object-cover transition duration-500 group-hover:scale-105"
         />
         <span className="absolute left-3 top-3"><Badge tone="violet">{product.categoryName || product.fileType}</Badge></span>
-        <button onClick={wishlist} aria-label="Add to wishlist" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white text-coral shadow-lg transition hover:scale-105">
-          <Heart className="h-4.5 w-4.5" />
+        <button
+          onClick={wishlist}
+          disabled={wishlistBusy}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+          aria-pressed={saved}
+          title={saved ? "Saved — tap to remove" : "Save to wishlist"}
+          className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full shadow-lg transition hover:scale-105 disabled:opacity-70 ${saved ? "bg-coral text-white" : "bg-white text-coral"}`}
+        >
+          <Heart className="h-4.5 w-4.5" fill={saved ? "currentColor" : "none"} />
         </button>
         <button
           onClick={() => toggleCompare(product.id)}
