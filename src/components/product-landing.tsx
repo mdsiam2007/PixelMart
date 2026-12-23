@@ -193,27 +193,54 @@ export function ProductLanding({
     gallery.length > 1 && { icon: Layers, title: `${gallery.length} preview images`, text: "See it before you buy" },
   ].filter(Boolean) as Array<{ icon: typeof Tag; title: string; text: string }>;
 
-  const buyButtons = (variant: "dark" | "gradient") => (
-    <div className="flex flex-wrap items-center gap-3">
+  // Premium button set shared by Reveal (01) and Final Buy (05) so both
+  // chapters match: white Buy pill with gradient arrow chip, glass Add to
+  // Cart, glass Wishlist/Compare. Mobile: Buy/Add full-width, then
+  // Wishlist/Compare side by side; sm+ wraps in a row.
+  const premiumBuyButtons = (
+    <div className="grid max-w-xl grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
       <button
         type="button"
         onClick={onBuy}
         disabled={sessionPending}
-        className={
-          variant === "dark"
-            ? "inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3.5 text-sm font-extrabold text-[#16142b] shadow-[0_18px_40px_rgba(255,255,255,0.18)] transition hover:-translate-y-0.5 disabled:opacity-60"
-            : "inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3.5 text-sm font-extrabold text-[#16142b] shadow-[0_18px_40px_rgba(22,20,43,0.35)] transition hover:-translate-y-0.5 disabled:opacity-60"
-        }
+        className="group col-span-2 inline-flex min-h-[60px] items-center justify-between gap-3 rounded-full bg-[#ffffff] py-2 pl-7 pr-2 text-base font-extrabold text-[#16142b] shadow-[0_24px_55px_rgba(22,20,43,0.42)] ring-1 ring-white/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_rgba(22,20,43,0.5)] active:translate-y-0 active:scale-[0.99] disabled:opacity-60 sm:min-w-[270px]"
       >
-        <Zap className="h-4 w-4 text-coral" /> Buy Now — {money(price)}
+        <span className="inline-flex items-center gap-2.5">
+          <Zap className="h-5 w-5 fill-coral text-coral" />
+          Buy Now
+          <span className="text-[#16142b]/45">—</span>
+          {money(price)}
+        </span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-coral text-white shadow-lg transition duration-300 group-hover:translate-x-0.5">
+          <ArrowRight className="h-5 w-5" />
+        </span>
       </button>
       <button
         type="button"
         onClick={onAddCart}
         disabled={sessionPending}
-        className="inline-flex items-center gap-2 rounded-full border border-white/35 px-6 py-3.5 text-sm font-extrabold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-white/70 disabled:opacity-60"
+        className="col-span-2 inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-full border border-white/45 bg-white/[0.14] px-7 text-[15px] font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_16px_38px_rgba(22,20,43,0.25)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:border-white/80 hover:bg-white/25 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 sm:col-span-1"
       >
-        <ShoppingCart className="h-4 w-4" /> Add to Cart
+        <ShoppingCart className="h-5 w-5" /> Add to Cart
+      </button>
+      <button
+        type="button"
+        onClick={onToggleWishlist}
+        disabled={wishlistBusy}
+        aria-pressed={inWishlist}
+        className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 ${inWishlist ? "border-white bg-[#ffffff] text-[#16142b] shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
+      >
+        <Heart className={`h-[18px] w-[18px] ${inWishlist ? "fill-coral text-coral" : ""}`} />
+        {inWishlist ? "Saved" : "Wishlist"}
+      </button>
+      <button
+        type="button"
+        onClick={onToggleCompare}
+        aria-pressed={inCompare}
+        className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] ${inCompare ? "border-white bg-[#ffffff] text-[#16142b] shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
+      >
+        <Scale className="h-[18px] w-[18px]" />
+        {inCompare ? "Comparing" : "Compare"}
       </button>
     </div>
   );
@@ -296,7 +323,7 @@ export function ProductLanding({
                     This is your own product — buyers see Buy Now and Add to Cart here.
                   </p>
                 ) : (
-                  buyButtons("dark")
+                  premiumBuyButtons
                 )}
               </div>
               {product.sellerName && (
@@ -538,51 +565,7 @@ export function ProductLanding({
                     This is your own product — buyers complete their purchase from here.
                   </p>
                 ) : (
-                  <div className="grid max-w-xl grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
-                    <button
-                      type="button"
-                      onClick={onBuy}
-                      disabled={sessionPending}
-                      className="group col-span-2 inline-flex min-h-[60px] items-center justify-between gap-3 rounded-full bg-[#ffffff] py-2 pl-7 pr-2 text-base font-extrabold text-[#16142b] shadow-[0_24px_55px_rgba(22,20,43,0.42)] ring-1 ring-white/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_rgba(22,20,43,0.5)] active:translate-y-0 active:scale-[0.99] disabled:opacity-60 sm:min-w-[270px]"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <Zap className="h-5 w-5 fill-coral text-coral" />
-                        Buy Now
-                        <span className="text-[#16142b]/45">—</span>
-                        {money(price)}
-                      </span>
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-coral text-white shadow-lg transition duration-300 group-hover:translate-x-0.5">
-                        <ArrowRight className="h-5 w-5" />
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onAddCart}
-                      disabled={sessionPending}
-                      className="col-span-2 inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-full border border-white/45 bg-white/[0.14] px-7 text-[15px] font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_16px_38px_rgba(22,20,43,0.25)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:border-white/80 hover:bg-white/25 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 sm:col-span-1"
-                    >
-                      <ShoppingCart className="h-5 w-5" /> Add to Cart
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onToggleWishlist}
-                      disabled={wishlistBusy}
-                      aria-pressed={inWishlist}
-                      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] disabled:opacity-60 ${inWishlist ? "border-white bg-[#ffffff] text-[#16142b] shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
-                    >
-                      <Heart className={`h-[18px] w-[18px] ${inWishlist ? "fill-coral text-coral" : ""}`} />
-                      {inWishlist ? "Saved" : "Wishlist"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onToggleCompare}
-                      aria-pressed={inCompare}
-                      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-extrabold backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] ${inCompare ? "border-white bg-[#ffffff] text-[#16142b] shadow-[0_16px_38px_rgba(22,20,43,0.3)]" : "border-white/40 bg-white/10 text-white hover:border-white/75 hover:bg-white/20"}`}
-                    >
-                      <Scale className="h-[18px] w-[18px]" />
-                      {inCompare ? "Comparing" : "Compare"}
-                    </button>
-                  </div>
+                  premiumBuyButtons
                 )}
               </div>
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 text-[13px] font-bold text-white/80">
