@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PublicShell } from "@/components/shell";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
+import { ChatbotWidget } from "@/components/chatbot";
 import { THEME_INIT_SCRIPT } from "@/components/theme";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>
           <PublicShell>{children}</PublicShell>
           <MobileBottomNav />
+          <ChatbotWidget />
         </Providers>
       </body>
     </html>
