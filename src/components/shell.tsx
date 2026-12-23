@@ -7,6 +7,7 @@ import { LogOut, Menu, Scale, ShoppingCart, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, dashboardPath, useSessionUser } from "@/lib/auth-client";
 import { useShop } from "./providers";
+import { ThemeToggle } from "./theme";
 import { Logo } from "./ui";
 
 export function XLogo({ className = "h-4 w-4" }: { className?: string }) {
@@ -59,6 +60,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             </Link>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <Link href="/compare" className="relative hidden rounded-full bg-white p-2.5 shadow-sm ring-1 ring-ink/[0.06] sm:block" aria-label="Compare products">
               <Scale className="h-5 w-5" />
               {compareIds.length > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[10px] font-extrabold text-white">{compareIds.length}</span>}

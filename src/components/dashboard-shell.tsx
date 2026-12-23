@@ -12,6 +12,7 @@ import clsx from "clsx";
 import { authClient, useSessionUser } from "@/lib/auth-client";
 import type { Role } from "@/lib/types";
 import { Guard } from "./guard";
+import { ThemeToggle } from "./theme";
 import { Badge, Logo } from "./ui";
 
 const NAV: Record<Role, Array<{ href: string; label: string; icon: ReactNode }>> = {
@@ -118,6 +119,7 @@ export function DashboardShell({ role, title, subtitle, children }: { role: Role
                 {subtitle && <p className="truncate text-sm text-slate-500">{subtitle}</p>}
               </div>
               <span className="ml-auto hidden items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-slate-500 shadow-sm sm:inline-flex"><Settings className="h-4 w-4" /> {role}</span>
+              <ThemeToggle className="ml-auto sm:ml-0" />
             </div>
           </header>
           <main className="px-4 py-6 sm:px-7 sm:py-8">{children}</main>

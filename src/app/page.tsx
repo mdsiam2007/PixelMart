@@ -121,7 +121,7 @@ function HeroCollage({ products, loading }: { products: Product[] | null; loadin
   const placeholders = [
     { icon: LayoutTemplate, label: "UI Kits", className: "from-violet to-[#5433d6]" },
     { icon: Palette, label: "Graphics", className: "from-coral to-[#e04e2f]" },
-    { icon: Code2, label: "Source Code", className: "from-ink to-[#332e63]" },
+    { icon: Code2, label: "Source Code", className: "from-[#16142b] to-[#332e63]" },
     { icon: BookOpen, label: "E-books", className: "from-[#f2a93b] to-coral" },
   ];
 
@@ -539,7 +539,7 @@ export default function HomePage() {
 
       {/* Become seller CTA */}
       <section className="container-x pb-4 pt-2">
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-violet via-[#5a3df0] to-ink px-6 py-12 text-white shadow-[0_24px_60px_rgba(108,76,241,0.35)] sm:px-12">
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-violet via-[#5a3df0] to-[#16142b] px-6 py-12 text-white shadow-[0_24px_60px_rgba(108,76,241,0.35)] sm:px-12">
           <Flame className="absolute -right-6 -top-6 h-44 w-44 text-white/[0.07]" aria-hidden />
           <div className="relative grid items-center gap-8 lg:grid-cols-[1.4fr_auto]">
             <div>
