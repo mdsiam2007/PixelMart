@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { authClient, dashboardPath, safeRedirect, useSessionUser } from "@/lib/auth-client";
 import { Field, Input, LoadingState } from "@/components/ui";
-import { AuthDivider, AuthShell, GoogleButton, PasswordInput, authErrorMessage, resolvePostAuthRedirect, zodFieldErrors } from "@/components/auth-card";
+import { AuthDivider, AuthShell, SocialButtons, PasswordInput, authErrorMessage, resolvePostAuthRedirect, zodFieldErrors } from "@/components/auth-card";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, "Email is required").email("Enter a valid email address"),
@@ -149,7 +149,7 @@ function LoginForm() {
         </>
       }
     >
-      <GoogleButton redirectParam={redirectParam} />
+      <SocialButtons redirectParam={redirectParam} />
       <AuthDivider />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && (

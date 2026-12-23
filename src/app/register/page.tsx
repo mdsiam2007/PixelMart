@@ -10,7 +10,7 @@ import { authClient, dashboardPath, safeRedirect, useSessionUser } from "@/lib/a
 import { Field, Input, LoadingState } from "@/components/ui";
 import { uploadImageFile, validateImageFile } from "@/components/image-upload";
 import { apiData } from "@/lib/api";
-import { AuthDivider, AuthShell, GoogleButton, PasswordInput, authErrorMessage, resolvePostAuthRedirect, zodFieldErrors } from "@/components/auth-card";
+import { AuthDivider, AuthShell, SocialButtons, PasswordInput, authErrorMessage, resolvePostAuthRedirect, zodFieldErrors } from "@/components/auth-card";
 
 const registerSchema = z
   .object({
@@ -172,7 +172,7 @@ function RegisterForm() {
         </>
       }
     >
-      <GoogleButton redirectParam={redirectParam} label="Sign up with Google" />
+      <SocialButtons redirectParam={redirectParam} mode="register" />
       <AuthDivider />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && (

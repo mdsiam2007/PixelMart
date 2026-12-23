@@ -54,37 +54,79 @@ export function GoogleMark({ className = "h-5 w-5" }: { className?: string }) {
   );
 }
 
-export function GoogleButton({ redirectParam, label = "Continue with Google" }: { redirectParam: string | null; label?: string }) {
-  const [busy, setBusy] = useState(false);
+export function GithubMark({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
+}
 
-  async function continueWithGoogle() {
+type SocialProvider = "google" | "github";
+
+const socialProviders: Record<SocialProvider, { name: string; mark: ReactNode }> = {
+  google: { name: "Google", mark: <GoogleMark /> },
+  github: { name: "GitHub", mark: <GithubMark /> },
+};
+
+export function SocialButton({
+  provider,
+  redirectParam,
+  label,
+}: {
+  provider: SocialProvider;
+  redirectParam: string | null;
+  label: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const { name, mark } = socialProviders[provider];
+
+  async function continueWithProvider() {
     setBusy(true);
     try {
       const intended = safeRedirect(redirectParam, "");
       const callbackURL = `${window.location.origin}/auth/callback${intended ? `?redirect=${encodeURIComponent(intended)}` : ""}`;
-      const result = await authClient.signIn.social({ provider: "google", callbackURL });
+      const result = await authClient.signIn.social({ provider, callbackURL });
       if (result?.error) {
         const message = authErrorMessage(result.error);
         toast.error(
           /not (configured|enabled|found)|provider/i.test(message)
-            ? "Google sign-in is not configured yet. Please use your email and password instead."
+            ? `${name} sign-in is not configured yet. Please use your email and password instead.`
             : message,
         );
         setBusy(false);
       }
-      // On success Better Auth redirects the browser to Google, so keep the
-      // button in its busy state until the page unloads.
+      // On success Better Auth redirects the browser to the provider, so keep
+      // the button in its busy state until the page unloads.
     } catch {
-      toast.error("Google sign-in is not available right now. Please use your email and password instead.");
+      toast.error(`${name} sign-in is not available right now. Please use your email and password instead.`);
       setBusy(false);
     }
   }
 
   return (
-    <button type="button" onClick={continueWithGoogle} disabled={busy} className="btn-secondary w-full !py-3">
-      {busy ? <LoaderCircle className="h-5 w-5 animate-spin text-violet" /> : <GoogleMark />}
-      {busy ? "Connecting to Google…" : label}
+    <button type="button" onClick={continueWithProvider} disabled={busy} className="btn-secondary w-full !py-3">
+      {busy ? <LoaderCircle className="h-5 w-5 animate-spin text-violet" /> : mark}
+      {busy ? `Connecting to ${name}…` : label}
     </button>
+  );
+}
+
+export function GoogleButton({ redirectParam, label = "Continue with Google" }: { redirectParam: string | null; label?: string }) {
+  return <SocialButton provider="google" redirectParam={redirectParam} label={label} />;
+}
+
+export function GithubButton({ redirectParam, label = "Continue with GitHub" }: { redirectParam: string | null; label?: string }) {
+  return <SocialButton provider="github" redirectParam={redirectParam} label={label} />;
+}
+
+/** Google + GitHub social buttons: stacked on mobile, side by side from sm up. */
+export function SocialButtons({ redirectParam, mode = "login" }: { redirectParam: string | null; mode?: "login" | "register" }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <GoogleButton redirectParam={redirectParam} label={mode === "register" ? "Sign up with Google" : "Continue with Google"} />
+      <GithubButton redirectParam={redirectParam} label={mode === "register" ? "Sign up with GitHub" : "Continue with GitHub"} />
+    </div>
   );
 }
 
