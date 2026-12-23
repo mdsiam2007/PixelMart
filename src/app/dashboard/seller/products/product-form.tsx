@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import { z } from "zod";
-import { Thumb, idOf, parseList, text, zodErrors } from "@/components/dashboard-widgets";
+import { idOf, parseList, text, zodErrors } from "@/components/dashboard-widgets";
+import { ImageUploadButton, ImageUploadField } from "@/components/image-upload";
 import { Field, Input, PrimaryButton, SecondaryButton, Select, Textarea } from "@/components/ui";
 import type { Category, Product } from "@/lib/types";
 
@@ -133,8 +134,6 @@ export function ProductForm({
     });
   }
 
-  const thumbnailValid = z.string().url().safeParse(form.thumbnailUrl).success;
-
   return (
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
       <div className="sm:col-span-2">
@@ -164,17 +163,29 @@ export function ProductForm({
         </Field>
       </div>
       <div className="sm:col-span-2">
-        <Field label="Thumbnail URL" error={errors.thumbnailUrl}>
-          <div className="flex items-start gap-3">
-            <Input value={form.thumbnailUrl} onChange={set("thumbnailUrl")} placeholder="https://…" inputMode="url" />
-            {thumbnailValid && <Thumb src={form.thumbnailUrl} alt="Thumbnail preview" className="h-12 w-16" />}
-          </div>
-        </Field>
+        <ImageUploadField
+          label="Thumbnail image"
+          value={form.thumbnailUrl}
+          onChange={(url) => setForm((current) => ({ ...current, thumbnailUrl: url }))}
+          error={errors.thumbnailUrl}
+          hint="Upload an image or paste an image URL."
+        />
       </div>
       <div className="sm:col-span-2">
-        <Field label="Preview image URLs" error={errors.previewImages} hint="One URL per line (or comma separated).">
+        <Field label="Preview image URLs" error={errors.previewImages} hint="One URL per line (or comma separated), or upload and the URL is added for you.">
           <Textarea value={form.previewImages} onChange={set("previewImages")} placeholder={"https://…/preview-1.jpg\nhttps://…/preview-2.jpg"} className="min-h-24" />
         </Field>
+        <div className="mt-2">
+          <ImageUploadButton
+            label="Upload preview image"
+            onUploaded={(url) =>
+              setForm((current) => ({
+                ...current,
+                previewImages: current.previewImages.trim() ? `${current.previewImages.replace(/\s+$/, "")}\n${url}` : url,
+              }))
+            }
+          />
+        </div>
       </div>
       <Field label="Deliverable storage key" error={errors.fileStorageKey} hint="Key of the uploaded file buyers download after payment.">
         <Input value={form.fileStorageKey} onChange={set("fileStorageKey")} placeholder="products/my-pack.zip" />

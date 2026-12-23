@@ -9,6 +9,7 @@ import { ApiError, apiData, errorMessage } from "@/lib/api";
 import { authClient, dashboardPath, useSessionUser } from "@/lib/auth-client";
 import type { AnyRecord } from "@/lib/types";
 import { Guard } from "@/components/guard";
+import { ImageUploadField } from "@/components/image-upload";
 import { ArrowLink, Badge, Field, Input, SectionHeading, Textarea, statusTone } from "@/components/ui";
 import { zodFieldErrors } from "@/components/auth-card";
 
@@ -270,16 +271,15 @@ function ProfileContent() {
                   />
                 </Field>
               </div>
-              <Field label="Profile photo URL (optional)" error={errors.profileImage} hint="Paste an image link — the preview updates as you type.">
-                <Input
-                  type="url"
-                  value={values.profileImage}
-                  onChange={(event) => set("profileImage")(event.target.value)}
-                  autoComplete="photo"
-                  placeholder="https://example.com/photo.jpg"
-                  aria-invalid={Boolean(errors.profileImage) || undefined}
-                />
-              </Field>
+              <ImageUploadField
+                label="Profile photo (optional)"
+                value={values.profileImage}
+                onChange={(url) => set("profileImage")(url)}
+                error={errors.profileImage}
+                hint="Upload a photo or paste an image link — the preview updates as you type."
+                placeholder="https://example.com/photo.jpg"
+                previewClassName="h-14 w-14 rounded-full"
+              />
               <Field label="Bio (optional)" error={errors.bio}>
                 <Textarea
                   value={values.bio}

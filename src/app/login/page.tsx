@@ -3,7 +3,7 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, LoaderCircle, LogOut, MousePointerClick } from "lucide-react";
+import { ArrowRight, ChevronDown, LoaderCircle, LogOut, MousePointerClick } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { authClient, dashboardPath, safeRedirect, useSessionUser } from "@/lib/auth-client";
@@ -32,6 +32,7 @@ function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
 
   const registerHref = redirectParam ? `/register?redirect=${encodeURIComponent(redirectParam)}` : "/register";
 
@@ -159,19 +160,36 @@ function LoginForm() {
         </button>
       </form>
 
-      <section aria-labelledby="demo-credentials-heading" className="mt-6 rounded-3xl border border-ink/[0.06] bg-cream/70 p-4 sm:p-5">
-        <div className="flex items-start gap-2.5">
+      <section aria-labelledby="demo-credentials-heading" className="mt-6 rounded-3xl border border-ink/[0.06] bg-cream/70">
+        <button
+          type="button"
+          onClick={() => setDemoOpen((open) => !open)}
+          aria-expanded={demoOpen}
+          aria-controls="demo-credentials-panel"
+          className="flex w-full items-center gap-2.5 rounded-3xl p-4 text-left transition hover:bg-cream focus:outline-none focus:ring-4 focus:ring-violet/15 sm:p-5"
+        >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-violet shadow-sm ring-1 ring-ink/[0.06]">
             <MousePointerClick className="h-4 w-4" />
           </span>
-          <div>
-            <h2 id="demo-credentials-heading" className="text-sm font-extrabold text-ink">
+          <span className="min-w-0 flex-1">
+            <span id="demo-credentials-heading" className="block text-sm font-extrabold text-ink">
               Demo Login Credentials
-            </h2>
-            <p className="mt-0.5 text-xs leading-5 text-slate-500">Pick a role to auto-fill the form, then press Log in.</p>
-          </div>
-        </div>
-        <ul className="mt-4 space-y-2.5">
+            </span>
+            <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+              {demoOpen ? "Pick a role to auto-fill the form, then press Log in." : "Tap to show demo accounts for Admin, Seller and Buyer."}
+            </span>
+          </span>
+          <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-300 ${demoOpen ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+        <div
+          id="demo-credentials-panel"
+          className="grid transition-[grid-template-rows,opacity] duration-300 ease-out"
+          style={{ gridTemplateRows: demoOpen ? "1fr" : "0fr", opacity: demoOpen ? 1 : 0 }}
+          aria-hidden={!demoOpen}
+          inert={!demoOpen}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <ul className="space-y-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
           {demoAccounts.map((account) => (
             <li
               key={account.role}
@@ -200,7 +218,9 @@ function LoginForm() {
               </button>
             </li>
           ))}
-        </ul>
+            </ul>
+          </div>
+        </div>
       </section>
     </AuthShell>
   );
