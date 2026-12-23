@@ -3,7 +3,7 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, LoaderCircle, LogOut } from "lucide-react";
+import { ArrowRight, LoaderCircle, LogOut, MousePointerClick } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { authClient, dashboardPath, safeRedirect, useSessionUser } from "@/lib/auth-client";
@@ -14,6 +14,12 @@ const loginSchema = z.object({
   email: z.string().trim().min(1, "Email is required").email("Enter a valid email address"),
   password: z.string().min(1, "Password is required"),
 });
+
+const demoAccounts = [
+  { role: "Admin", email: "admin@pixelmart.com", password: "Admin123", chipClass: "bg-ink text-white" },
+  { role: "Seller", email: "seller1@pixelmart.com", password: "Seller123", chipClass: "bg-violet/10 text-violet" },
+  { role: "Buyer", email: "buyer1@pixelmart.com", password: "Buyer123", chipClass: "bg-coral/10 text-[#c2410c]" },
+] as const;
 
 function LoginForm() {
   const router = useRouter();
@@ -152,6 +158,50 @@ function LoginForm() {
           {!submitting && <ArrowRight className="h-4 w-4" />}
         </button>
       </form>
+
+      <section aria-labelledby="demo-credentials-heading" className="mt-6 rounded-3xl border border-ink/[0.06] bg-cream/70 p-4 sm:p-5">
+        <div className="flex items-start gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-violet shadow-sm ring-1 ring-ink/[0.06]">
+            <MousePointerClick className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 id="demo-credentials-heading" className="text-sm font-extrabold text-ink">
+              Demo Login Credentials
+            </h2>
+            <p className="mt-0.5 text-xs leading-5 text-slate-500">Pick a role to auto-fill the form, then press Log in.</p>
+          </div>
+        </div>
+        <ul className="mt-4 space-y-2.5">
+          {demoAccounts.map((account) => (
+            <li
+              key={account.role}
+              className="flex flex-col gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/[0.05] min-[420px]:flex-row min-[420px]:items-center"
+            >
+              <div className="min-w-0 flex-1">
+                <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide ${account.chipClass}`}>
+                  {account.role}
+                </span>
+                <p className="mt-2 break-all font-mono text-[13px] font-semibold leading-5 text-ink">{account.email}</p>
+                <p className="break-all font-mono text-[13px] leading-5 text-slate-500">{account.password}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail(account.email);
+                  setPassword(account.password);
+                  setErrors({});
+                  setFormError(null);
+                  toast.success(`${account.role} demo credentials filled in`);
+                }}
+                aria-label={`Use ${account.role} demo credentials`}
+                className="shrink-0 rounded-full bg-violet px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(108,76,241,0.28)] transition hover:-translate-y-0.5 hover:bg-violet/90 focus:outline-none focus:ring-4 focus:ring-violet/20"
+              >
+                Use
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </AuthShell>
   );
 }
