@@ -13,6 +13,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "PixelMart — Digital Product Marketplace", template: "%s | PixelMart" },
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
   description: "Discover UI kits, templates, source code, graphics and e-books from independent creators — ready to ship, designed to impress.",
 };
 
