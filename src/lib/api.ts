@@ -20,7 +20,29 @@ interface ApiEnvelope<T> {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-async function fetchOnce(path: string, init: RequestInit): Promise<Response> {
+/**
+ * Public endpoints that need no session cookie. These load through the
+ * same-origin /proxy-api rewrite (see next.config.ts) so a network or
+ * browser extension that breaks cross-origin fetches to the API domain
+ * cannot leave the homepage/explore skeletons spinning. Everything else —
+ * auth, payments, orders, uploads, dashboards — always goes direct to the
+ * API domain, where the Better Auth session cookie lives.
+ */
+function isPublicProxyPath(path: string, method: string): boolean {
+  const pathname = path.split("?")[0];
+  if (method === "GET") {
+    // The buyer-only download lives under /products but needs the session.
+    if (/^\/products\/[^/]+\/download$/.test(pathname)) return false;
+    return (
+      /^\/(products|categories|creators|sellers)(\/.*)?$/.test(pathname) ||
+      pathname === "/reviews/featured"
+    );
+  }
+  // Guest-safe AI endpoints; no state changes, so a fallback retry is safe.
+  return pathname === "/ai/recommend" || pathname === "/ai/chat";
+}
+
+async function fetchOnce(url: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error("timeout")), REQUEST_TIMEOUT_MS);
   const onCallerAbort = () => controller.abort(init.signal?.reason);
@@ -29,7 +51,7 @@ async function fetchOnce(path: string, init: RequestInit): Promise<Response> {
     else init.signal.addEventListener("abort", onCallerAbort, { once: true });
   }
   try {
-    return await fetch(`${API_URL}${path}`, {
+    return await fetch(url, {
       ...init,
       signal: controller.signal,
       credentials: "include",
@@ -45,14 +67,38 @@ async function fetchOnce(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
+async function parseEnvelope<T>(response: Response): Promise<ApiEnvelope<T> | null> {
+  return (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: PageMeta }> {
   const method = (init.method || "GET").toUpperCase();
+
+  // Public data: same-origin proxy first, direct API as fallback. A real API
+  // error envelope (e.g. product not found) is returned as-is; only network
+  // failures, timeouts, non-envelope responses and gateway errors fall back.
+  if (isPublicProxyPath(path, method)) {
+    try {
+      const proxied = await fetchOnce(`/proxy-api${path}`, init);
+      const payload = await parseEnvelope<T>(proxied);
+      if (proxied.ok && payload?.success) return { data: payload.data, meta: payload.meta };
+      if (payload && proxied.status < 500) {
+        throw new ApiError(payload.message || `Request failed (${proxied.status})`, proxied.status);
+      }
+      // Proxy/gateway trouble: fall through to the direct API below.
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (init.signal?.aborted) throw new ApiError("Request cancelled.", 0);
+      // Network failure on the proxy path: fall through to the direct API.
+    }
+  }
+
   let response: Response | null = null;
   // A hung connection must never leave a skeleton spinning forever:
   // every request times out, and idempotent GETs retry once automatically.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      response = await fetchOnce(path, init);
+      response = await fetchOnce(`${API_URL}${path}`, init);
       break;
     } catch {
       if (init.signal?.aborted) throw new ApiError("Request cancelled.", 0);
@@ -68,7 +114,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<{ da
   }
   if (!response) throw new ApiError("PixelMart server is unreachable right now. Please try again shortly.", 0);
 
-  const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
+  const payload = await parseEnvelope<T>(response);
   if (!response.ok || !payload?.success) {
     throw new ApiError(payload?.message || `Request failed (${response.status})`, response.status);
   }
