@@ -25,6 +25,7 @@ import {
 import type { AnyRecord, Category, Creator, Product, Review } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { AiRecommendations } from "@/components/ai-recommendations";
+import { ExplainerVideo } from "@/components/explainer-video";
 import { HomeDiscovery, TrendingSearches } from "@/components/home-discovery";
 import { ProductCard, ProductGridSkeleton } from "@/components/product-card";
 import { SearchBar } from "@/components/search-bar";
@@ -569,6 +570,32 @@ export default function HomePage() {
               <p className="relative mt-2 text-sm leading-6 text-slate-500">{text}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Explainer video */}
+      <section className="container-x pb-10 sm:pb-14">
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.5fr] lg:gap-12">
+          <div>
+            <SectionHeading
+              eyebrow="Watch the tour"
+              title="See how PixelMart works in 1 minute"
+              message="One short animated tour of the whole marketplace — how Buyers become Sellers with Admin approval, how products are reviewed and sold, the cinematic landing page every product gets, and checkout with Stripe or SSLCommerz."
+            />
+            <ul className="mt-5 space-y-2.5 text-sm font-semibold text-ink">
+              {[
+                "Buyer, Seller & Admin — who can do what",
+                "Upload, review, approve, sell, instant download",
+                "Cinematic landing, AI picks & dual payment gateways",
+              ].map((line) => (
+                <li key={line} className="flex items-center gap-2.5">
+                  <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-violet" />
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ExplainerVideo />
         </div>
       </section>
 
