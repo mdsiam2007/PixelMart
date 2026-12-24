@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BadgeCheck, Heart, Scale, ShoppingCart, X, Zap } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +17,11 @@ import { Badge, Stars } from "./ui";
 /**
  * Quick View modal: preview a product without leaving the listing page.
  * Esc / overlay close, body scroll lock, Framer Motion entrance.
+ *
+ * Rendered through a portal to document.body: callers mount this inside
+ * product cards, whose motion transform + overflow-hidden would otherwise
+ * become the containing block for the fixed overlay and squeeze/clip the
+ * modal to the card's narrow column on desktop.
  */
 export function QuickViewModal({ product, onClose }: { product: Product | null; onClose: () => void }) {
   const router = useRouter();
@@ -23,10 +29,15 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
   const { addToCart, compareIds, toggleCompare, wishlistIds, toggleWishlist } = useShop();
   const [imageIndex, setImageIndex] = useState(0);
   const [prevId, setPrevId] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   if (prevId !== (product?.id ?? null)) {
     setPrevId(product?.id ?? null);
     setImageIndex(0);
   }
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!product) return;
@@ -72,7 +83,9 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
     return true;
   }
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {product && (
         <motion.div
@@ -90,7 +103,7 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            className="relative flex max-h-full w-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-2xl sm:max-w-3xl"
+            className="relative flex max-h-full w-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-2xl sm:max-w-3xl md:max-w-4xl lg:max-w-5xl"
             onClick={(event) => event.stopPropagation()}
           >
             {/* Pinned close — always reachable while the body scrolls. */}
@@ -98,20 +111,20 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
               type="button"
               onClick={onClose}
               aria-label="Close quick view"
-              className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-slate-600 shadow-md backdrop-blur transition hover:text-ink"
+              className="absolute right-3 top-3 z-10 rounded-full bg-white/95 p-2 text-slate-600 shadow-md backdrop-blur transition hover:text-ink"
             >
               <X className="h-5 w-5" />
             </button>
             <div className="modal-scroll min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
               <div className="grid sm:grid-cols-2">
                 <div className="relative">
-                  <div className="relative aspect-[16/10] bg-violet/10 sm:aspect-auto sm:h-full sm:min-h-[320px]">
+                  <div className="relative aspect-[16/10] bg-violet/10 sm:aspect-auto sm:h-full sm:min-h-[320px] md:min-h-[420px]">
                     <Image
                       src={gallery[Math.min(imageIndex, gallery.length - 1)] || product.thumbnailUrl}
                       alt={product.name}
                       fill
                       draggable={false}
-                      sizes="(max-width: 640px) 100vw, 400px"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 512px"
                       className="pointer-events-none select-none object-cover"
                     />
                     <span className="absolute left-3 top-3">
@@ -140,8 +153,8 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
                   )}
                 </div>
 
-                <div className="relative flex flex-col p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7">
-                  <h2 className="pr-10 text-xl font-extrabold leading-7 tracking-tight text-ink">{product.name}</h2>
+                <div className="relative flex flex-col p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7 lg:p-9">
+                  <h2 className="pr-10 text-xl font-extrabold leading-7 tracking-tight text-ink lg:text-2xl lg:leading-8">{product.name}</h2>
                   <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
                     <span className="inline-flex items-center gap-1">
                       by <span className="font-bold text-ink/75">{product.sellerName || "PixelMart Creator"}</span>
@@ -219,6 +232,7 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
