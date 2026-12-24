@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BadgeCheck, Heart, Scale, ShoppingCart, X, Zap } from "lucide-react";
@@ -29,15 +29,16 @@ export function QuickViewModal({ product, onClose }: { product: Product | null; 
   const { addToCart, compareIds, toggleCompare, wishlistIds, toggleWishlist } = useShop();
   const [imageIndex, setImageIndex] = useState(0);
   const [prevId, setPrevId] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  // Portal target (document.body) only exists after mount; SSR renders null.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   if (prevId !== (product?.id ?? null)) {
     setPrevId(product?.id ?? null);
     setImageIndex(0);
   }
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!product) return;
